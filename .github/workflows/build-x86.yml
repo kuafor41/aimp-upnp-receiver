@@ -95,6 +95,13 @@ jobs:
           Copy-Item 'THIRD_PARTY_NOTICES.md' 'package\AIMP-UPnP-Receiver\'
           Compress-Archive -Path 'package\AIMP-UPnP-Receiver' -DestinationPath 'AIMP-UPnP-Receiver-x86.zip' -Force
 
+      - name: Publish x86 install package
+        uses: actions/upload-artifact@v4
+        with:
+          name: AIMP-UPnP-Receiver-x86
+          path: AIMP-UPnP-Receiver-x86.zip
+          if-no-files-found: error
+
 
       - name: Publish verified source archive for diagnostics
         uses: actions/upload-artifact@v4
