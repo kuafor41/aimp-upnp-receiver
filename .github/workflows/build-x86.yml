@@ -1,0 +1,75 @@
+name: Build AIMP UPnP Receiver (x86)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'source_bundle/**'
+      - '.github/workflows/build-x86.yml'
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Rebuild and verify source archive
+        shell: pwsh
+        run: |
+          $parts = Get-ChildItem -LiteralPath source_bundle -Filter 'part*.b64' | Sort-Object Name
+          if ($parts.Count -ne 6) { throw "Expected six base64 parts; found $($parts.Count)" }
+          $encoded = (($parts | ForEach-Object { (Get-Content -Raw -LiteralPath $_.FullName).Trim() }) -join '')
+          $bytes = [Convert]::FromBase64String($encoded)
+          [IO.File]::WriteAllBytes('AIMP-UPnP-Receiver-v0.1.0-x86-source.zip', $bytes)
+          $actual = (Get-FileHash -Algorithm SHA256 AIMP-UPnP-Receiver-v0.1.0-x86-source.zip).Hash.ToLowerInvariant()
+          $expected = '8b883340106f0d5104ab7aefeab28057fe9300edbb96841eece2da1da4902aac'
+          if ($actual -ne $expected) { throw "Source bundle hash mismatch: $actual" }
+          Expand-Archive -LiteralPath AIMP-UPnP-Receiver-v0.1.0-x86-source.zip -DestinationPath . -Force
+
+      - name: Validate UPnP service descriptions
+        run: python tests_check_scpd.py
+
+      - name: Configure Win32
+        run: cmake -S . -B build -A Win32
+
+      - name: Build Release DLL
+        run: cmake --build build --config Release
+
+      - name: Verify x86 DLL and AIMP export
+        shell: pwsh
+        run: |
+          $dllPath = 'build\Release\AIMP-UPnP-Receiver.dll'
+          if (-not (Test-Path $dllPath)) { throw "DLL output missing: $dllPath" }
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vsInstall = & $vswhere -latest -property installationPath
+          $dumpbin = Get-ChildItem (Join-Path $vsInstall 'VC\Tools\MSVC') -Filter dumpbin.exe -Recurse |
+            Where-Object { $_.FullName -match 'Hostx64\\x86\\dumpbin.exe$' } |
+            Select-Object -First 1
+          if (-not $dumpbin) { throw 'Could not locate x86-capable dumpbin.exe' }
+          $headers = (& $dumpbin.FullName /headers $dllPath | Out-String)
+          if ($headers -notmatch '14C machine') { throw 'The DLL is not x86 (IMAGE_FILE_MACHINE_I386)' }
+          $exports = (& $dumpbin.FullName /exports $dllPath | Out-String)
+          if ($exports -notmatch 'AIMPPluginGetHeader') { throw 'AIMPPluginGetHeader export missing' }
+
+      - name: Prepare install package
+        shell: pwsh
+        run: |
+          $dllPath = 'build\Release\AIMP-UPnP-Receiver.dll'
+          New-Item -ItemType Directory -Force -Path package\AIMP-UPnP-Receiver | Out-Null
+          Copy-Item $dllPath package\AIMP-UPnP-Receiver\
+          Copy-Item README_TR.md package\AIMP-UPnP-Receiver\
+          Copy-Item INSTALL_TR.txt package\AIMP-UPnP-Receiver\
+          Copy-Item THIRD_PARTY_NOTICES.md package\AIMP-UPnP-Receiver\
+          Compress-Archive -Path package\AIMP-UPnP-Receiver -DestinationPath AIMP-UPnP-Receiver-x86.zip -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AIMP-UPnP-Receiver-x86
+          path: AIMP-UPnP-Receiver-x86.zip
+          if-no-files-found: error
