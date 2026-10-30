@@ -1,37 +1,34 @@
 # AIMP UPnP Receiver (x86)
 
-**Sürüm:** 0.1.1 Preview  
-**Hedef:** 32-bit AIMP for Windows / Win32, AIMP SDK v6.00 Beta 7 (build 3090)
+**Current source:** v0.1.2 Preview  
+**Target:** 32-bit AIMP for Windows / Win32, AIMP SDK v6.00 Beta 7 (build 3090)
 
-## Bu düzeltme neyi ele alıyor?
+## v0.1.2 changes
 
-- AIMP oynatıcı servisi, SDK'ya uygun olarak \`IAIMPCore::QueryInterface(IID_IAIMPServicePlayer, ...)\` ile edinilir. \`CreateObject\` artık servis oluşturmak için kullanılmaz.
-- Renderer'ın yerel IPv4 adresi seçilir; loopback adresiyle cihaz ilan edilmez.
-- SSDP multicast üyeliği ve giden multicast paketleri aynı seçilmiş LAN arayüzüne sabitlenir.
-- AIMP başlatma aşaması, HTTP ve SSDP servisleri gerçekten açılmadan başarılı dönmez.
+- Implements the official `IAIMPExternalSettingsDialog` interface so the user can open the receiver settings/diagnostics from AIMP.
+- Network startup failures no longer return a failed plugin initialization HRESULT. AIMP keeps the add-on loaded; HTTP and SSDP errors are shown separately.
+- Adds startup/network log at `%TEMP%\AIMP-UPnP-Receiver.log`.
+- Adds selectable and persistent Wi-Fi/Ethernet IPv4 interface, saved to `%APPDATA%\AIMP-UPnP-Receiver.ini`.
+- Adds SSDP M-SEARCH scan on all active IPv4 interfaces, receiver restart and copy-report-plus-log actions.
+- Retains correct AIMP player service acquisition through `IAIMPCore::QueryInterface` and pins SSDP multicast to the selected LAN address.
 
-## Windows x86 derlemesi
+## Windows x86 build
 
-GitHub **Actions → Build AIMP UPnP Receiver (x86)** akışı kaynak ZIP'ini dokuz metin parçasından tekrar oluşturur ve SHA-256 ile doğrular. Ardından plugin API/SSDP regresyon testlerini, UPnP servis XML kontrollerini çalıştırır; Visual Studio 2022 ile Win32 DLL üretir ve DLL'in I386 mimarisini ve AIMP export'unu doğrular.
+GitHub **Actions → Build AIMP UPnP Receiver (x86)** verifies the source ZIP SHA-256, runs 14 plugin/API/network regression checks and validates all three UPnP service descriptions. It then builds Release/Win32 with Visual Studio 2022 and verifies the PE machine type is I386 and `AIMPPluginGetHeader` is exported.
 
-Başarılı çalışmanın **Artifacts** bölümündeki \`AIMP-UPnP-Receiver-x86\` dosyası, DLL ve Türkçe güncelleme notlarını içeren ZIP'tir.
+The successful run's **Artifacts → AIMP-UPnP-Receiver-x86** file contains the install ZIP and Turkish instructions.
 
-**Önemli:** CI derlemesi DLL mimarisini ve eklenti export'unu doğrulayabilir; gerçek AIMP kurulumu ve telefon uygulamasıyla keşif/akış testi yalnızca kullanıcının yerel ağında yapılabilir.
+## Install and diagnose
 
-## Kurulum / güncelleme
+1. Exit AIMP completely.
+2. Replace `AIMP\Plugins\AIMP-UPnP-Receiver\AIMP-UPnP-Receiver.dll` with the DLL from the install ZIP.
+3. Start AIMP. Open **Settings → Plugins**, select **AIMP UPnP Receiver**, and open its **Settings** button.
+4. Select the Wi-Fi/Ethernet IPv4 address on the same LAN as the phone, or choose **Auto**.
+5. Click **Apply / restart**, then **Scan all networks**. The scan sends real SSDP M-SEARCH requests from each active IPv4 interface.
+6. **Copy report + log** puts the diagnostic report and plugin log on the clipboard.
 
-1. AIMP'i tamamen kapatın.
-2. \`AIMP\\Plugins\\AIMP-UPnP-Receiver\` klasöründeki eski DLL'i yeni \`AIMP-UPnP-Receiver.dll\` ile değiştirin.
-3. AIMP'i başlatın. **Ayarlar → Eklentiler** sayfasında ünlem işareti olmadığını doğrulayın.
-4. Telefon ve bilgisayar aynı özel Wi-Fi/LAN üzerinde olmalı. Windows Güvenlik Duvarı'nda AIMP için Özel ağ erişimi verin.
-5. BubbleUPnP veya uyumlu UPnP/DLNA kontrol uygulamasının Renderer listesini yenileyin ve AIMP'i seçin.
+Network endpoints: SSDP UDP 1900 / multicast 239.255.255.250; device description and SOAP control on the first available TCP port from 49152 to 49162.
 
-Yalnızca güvenilir özel ağda kullanın; modem üzerinde port yönlendirmesi yapmayın.
+**Real-device status:** CI can verify source integrity, compilation, x86 architecture and exports. The AIMP plugin-manager status and phone-to-AIMP discovery/playback still require testing on the user's PC and LAN. Do not configure router port forwarding; use only a trusted private LAN.
 
-## Kaynak paket
-
-\`source_bundle/part01.b64\` – \`part09.b64\` v0.1.1 kaynak ZIP'inin base64 parçalarıdır. Beklenen SHA-256:
-
-\`e70e106f9c0efcdc42ff3dcac519401936c313c2cf9d402100618d346acc058e\`
-
-Resmî SDK: https://aimp.ru/?do=download&os=desktop&cat=sdk
+Official SDK: https://aimp.ru/?do=download&os=desktop&cat=sdk

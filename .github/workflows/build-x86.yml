@@ -5,7 +5,7 @@ on:
   push:
     branches: [ main ]
     paths:
-      - 'source_bundle/**'
+      - 'source_bundle/v0.1.2/**'
       - '.github/workflows/build-x86.yml'
 
 jobs:
@@ -19,20 +19,21 @@ jobs:
         with:
           python-version: '3.x'
 
-      - name: Rebuild and verify v0.1.1 source archive
+      - name: Rebuild and verify v0.1.2 source archive
         shell: pwsh
         run: |
-          $parts = Get-ChildItem -LiteralPath source_bundle -Filter 'part*.b64' | Sort-Object Name
-          if ($parts.Count -ne 9) { throw "Expected nine base64 parts; found $($parts.Count)" }
+          $parts = Get-ChildItem -LiteralPath 'source_bundle\v0.1.2' -Filter 'part*.b64' | Sort-Object Name
+          if ($parts.Count -ne 12) { throw "Expected twelve base64 parts; found $($parts.Count)" }
           $encoded = (($parts | ForEach-Object { (Get-Content -Raw -LiteralPath $_.FullName).Trim() }) -join '')
           $bytes = [Convert]::FromBase64String($encoded)
-          [IO.File]::WriteAllBytes('AIMP-UPnP-Receiver-v0.1.1-x86-source.zip', $bytes)
-          $actual = (Get-FileHash -Algorithm SHA256 AIMP-UPnP-Receiver-v0.1.1-x86-source.zip).Hash.ToLowerInvariant()
-          $expected = 'e70e106f9c0efcdc42ff3dcac519401936c313c2cf9d402100618d346acc058e'
+          $sourceZip = 'AIMP-UPnP-Receiver-v0.1.2-x86-source.zip'
+          [IO.File]::WriteAllBytes($sourceZip, $bytes)
+          $actual = (Get-FileHash -Algorithm SHA256 $sourceZip).Hash.ToLowerInvariant()
+          $expected = 'd6e4b3271307d0a648992b22f5d3fd6cebb1e054a824a72b4326f21a87db610c'
           if ($actual -ne $expected) { throw "Source bundle hash mismatch: $actual" }
-          Expand-Archive -LiteralPath AIMP-UPnP-Receiver-v0.1.1-x86-source.zip -DestinationPath . -Force
+          Expand-Archive -LiteralPath $sourceZip -DestinationPath . -Force
 
-      - name: Check AIMP plugin API and SSDP regression conditions
+      - name: Check AIMP plugin API, settings and network regression conditions
         run: python tests_check_plugin_api.py
 
       - name: Validate UPnP service descriptions
@@ -44,7 +45,7 @@ jobs:
       - name: Build Release DLL
         run: cmake --build build --config Release
 
-      - name: Verify x86 DLL and AIMP export
+      - name: Verify x86 DLL and AIMP exports
         shell: pwsh
         run: |
           $dllPath = 'build\Release\AIMP-UPnP-Receiver.dll'
@@ -66,34 +67,9 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path package\AIMP-UPnP-Receiver | Out-Null
           Copy-Item build\Release\AIMP-UPnP-Receiver.dll package\AIMP-UPnP-Receiver\
-          @'
-          AIMP UPnP Receiver 0.1.1 Preview — Kurulum
-
-          Derleme doğrulaması: Windows 2022 / MSVC Release Win32 başarılı. DLL makine türü I386 (x86) ve AIMPPluginGetHeader export kontrolü başarılı. AIMP plugin API/SSDP kontrolleri ve UPnP servis XML testleri geçti.
-
-          Gerçek AIMP kurulumu ile telefon uygulamasının AIMP'i bulup ses aktarımı yapması bu derleme ortamında test edilemez; ilk gerçek cihaz testi gereklidir.
-
-          Güncelleme:
-          1. AIMP'i tamamen kapatın.
-          2. AIMP\Plugins\AIMP-UPnP-Receiver klasöründeki eski AIMP-UPnP-Receiver.dll dosyasını bu paketteki dosyayla değiştirin.
-          3. AIMP'i yeniden başlatın. Ayarlar > Eklentiler sayfasında ünlem işareti olmadığını doğrulayın.
-          4. Telefon ve bilgisayar aynı özel Wi-Fi/LAN ağında olsun.
-          5. Windows Güvenlik Duvarı'nda AIMP.exe için Özel ağ izni verin. Gerekirse UDP 1900 ve TCP 49152-49162 giriş trafiğine izin verin.
-          6. BubbleUPnP veya uyumlu UPnP/DLNA kontrol uygulamasında Renderer listesini yenileyip AIMP'i seçin.
-
-          Yalnızca güvenilir özel ağda kullanın; modem üzerinde port yönlendirmesi yapmayın.
-          '@ | Set-Content -Encoding utf8 package\AIMP-UPnP-Receiver\INSTALL_TR.txt
-          @'
-          # AIMP UPnP Receiver 0.1.1 Preview
-
-          32-bit AIMP için UPnP/DLNA MediaRenderer ses eklentisi.
-
-          **Derleme:** Windows 2022 / MSVC Release Win32 başarılı. PE makine türü I386 (x86); AIMPPluginGetHeader export kontrolü başarılı. AIMP plugin API/SSDP ve UPnP XML kontrolleri geçti.
-
-          **Cihaz testi:** AIMP'in gerçek kullanıcı bilgisayarında açılması, BubbleUPnP veya uyumlu uygulamada görünmesi ve ses aktarımı ayrıca test edilmelidir.
-
-          Güncelleme ve ağ güvenliği için INSTALL_TR.txt dosyasına bakın. Kaynak kodu: https://github.com/kuafor41/aimp-upnp-receiver
-          '@ | Set-Content -Encoding utf8 package\AIMP-UPnP-Receiver\README_TR.md
+          Copy-Item README_TR.md package\AIMP-UPnP-Receiver\
+          Copy-Item INSTALL_TR.txt package\AIMP-UPnP-Receiver\
+          Copy-Item VALIDATION_REPORT_TR.txt package\AIMP-UPnP-Receiver\
           Copy-Item THIRD_PARTY_NOTICES.md package\AIMP-UPnP-Receiver\
           Compress-Archive -Path package\AIMP-UPnP-Receiver -DestinationPath AIMP-UPnP-Receiver-x86.zip -Force
 
