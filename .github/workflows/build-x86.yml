@@ -66,10 +66,10 @@ jobs:
           if ($headers -notmatch '14C machine') { throw 'The DLL is not x86 (IMAGE_FILE_MACHINE_I386)' }
           $exports = (& $dumpbin.FullName /exports $dllPath | Out-String)
           $entryPoint = $exports -split "`r?`n" | Where-Object {
-            $_ -match '^\\s*\\d+\\s+\\d+\\s+[0-9A-Fa-f]+\\s+AIMPPluginGetHeader(\\s*=.*)?\\s*$'
+            $_ -match '^\s*\d+\s+\d+\s+[0-9A-Fa-f]+\s+AIMPPluginGetHeader(\s*=.*)?\s*$'
           }
           if (-not $entryPoint) { throw "AIMPPluginGetHeader is not exported under its exact undecorated name.`n$exports" }
-          if ($exports -match '_AIMPPluginGetHeader@\\d+') { throw "Decorated AIMP entry point found; AIMP requires the undecorated export.`n$exports" }
+          if ($exports -match '_AIMPPluginGetHeader@\d+') { throw "Decorated AIMP entry point found; AIMP requires the undecorated export.`n$exports" }
 
       - name: Prepare install package
         shell: pwsh
