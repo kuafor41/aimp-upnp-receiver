@@ -63,8 +63,41 @@ jobs:
           $dllPath = 'build\Release\AIMP-UPnP-Receiver.dll'
           New-Item -ItemType Directory -Force -Path package\AIMP-UPnP-Receiver | Out-Null
           Copy-Item $dllPath package\AIMP-UPnP-Receiver\
-          Copy-Item README_TR.md package\AIMP-UPnP-Receiver\
-          Copy-Item INSTALL_TR.txt package\AIMP-UPnP-Receiver\
+          @'
+          # AIMP UPnP Receiver (x86) — Kurulum
+
+          Sürüm: 0.1.0 Preview
+          Hedef: 32-bit AIMP for Windows (Win32 / I386)
+
+          Bu DLL, GitHub Actions üzerinde Windows 2022 + MSVC ile Release/Win32 olarak başarıyla derlenmiştir. PE makine türü I386 ve AIMPPluginGetHeader export kontrolü başarılıdır. UPnP servis XML kontrolleri de geçmiştir.
+
+          Gerçek AIMP kurulumu ve telefonla (BubbleUPnP / uyumlu DLNA kontrol noktası) birlikte çalışma testi henüz yapılmamıştır. Bu nedenle paket derleme açısından doğrulanmıştır; cihaz uyumluluğu için ilk test gerekir.
+
+          ## Kurulum
+          1. AIMP'i tamamen kapatın.
+          2. AIMP'in Plugins dizininde AIMP-UPnP-Receiver klasörü oluşturun.
+          3. Bu ZIP içindeki AIMP-UPnP-Receiver.dll dosyasını bu klasöre kopyalayın.
+          4. AIMP'i başlatın; Ayarlar > Eklentiler bölümünde eklentiyi kontrol edin.
+          5. Bilgisayar ve telefon aynı özel Wi-Fi/LAN ağına bağlı olsun.
+          6. Windows Güvenlik Duvarı'nda AIMP.exe için Özel ağ izni verin. Gerekirse UDP 1900 ve TCP 49152-49162 giriş trafiğine izin verin.
+          7. Telefonda BubbleUPnP veya uyumlu UPnP/DLNA kontrol uygulamasından AIMP renderer'ını seçin.
+
+          ## Kullanım
+          Telefon uygulamasından bir ses dosyasını AIMP renderer'ına gönderin. Eklenti URL'yi AIMP'in oynatıcısına iletir; dosya önce bilgisayara indirilmez. Bu sürüm ses alıcısıdır, video alıcısı değildir.
+
+          Güvenlik: Yalnızca güvendiğiniz özel ağda kullanın. Modem üzerinde port yönlendirmesi yapmayın.
+          '@ | Set-Content -Encoding utf8 package\AIMP-UPnP-Receiver\INSTALL_TR.txt
+          @'
+          # AIMP UPnP Receiver (x86)
+
+          32-bit AIMP için UPnP/DLNA MediaRenderer eklentisi.
+
+          **Derleme doğrulaması:** Windows 2022 / MSVC Release Win32 derlemesi başarılı. DLL makine türü I386 (x86); AIMPPluginGetHeader export kontrolü başarılı. UPnP servis tanımı testleri başarılı.
+
+          **Henüz yapılmayan test:** Gerçek AIMP kurulumu ve telefon kontrol uygulamasıyla yerel ağ üzerinden birlikte çalışma testi. İlk sürüm Preview olarak değerlendirilmelidir.
+
+          Kurulum ve ağ güvenliği için ZIP içindeki INSTALL_TR.txt dosyasına bakın. Kaynak kodu ve geliştirme notları GitHub deposundadır: https://github.com/kuafor41/aimp-upnp-receiver
+          '@ | Set-Content -Encoding utf8 package\AIMP-UPnP-Receiver\README_TR.md
           Copy-Item THIRD_PARTY_NOTICES.md package\AIMP-UPnP-Receiver\
           Compress-Archive -Path package\AIMP-UPnP-Receiver -DestinationPath AIMP-UPnP-Receiver-x86.zip -Force
 
