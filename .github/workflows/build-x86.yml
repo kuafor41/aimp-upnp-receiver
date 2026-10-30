@@ -49,7 +49,8 @@ jobs:
         run: |
           $dllPath = 'build\Release\AIMP-UPnP-Receiver.dll'
           if (-not (Test-Path $dllPath)) { throw "DLL output missing: $dllPath" }
-          $vswhere = Join-Path \${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $programFilesX86 = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFilesX86)
+          $vswhere = Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\vswhere.exe'
           $vsInstall = & $vswhere -latest -property installationPath
           $dumpbin = Get-ChildItem (Join-Path $vsInstall 'VC\Tools\MSVC') -Filter dumpbin.exe -Recurse |
             Where-Object { $_.FullName -match 'Hostx64\\x86\\dumpbin.exe$' } |
