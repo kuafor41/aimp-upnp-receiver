@@ -1,35 +1,43 @@
-# AIMP UPnP Receiver (x86)
+# AIMP UPnP Receiver (32-bit)
 
-**Sürüm:** 0.1.0 Preview  
-**Hedef:** 32-bit AIMP for Windows, AIMP SDK v6.00 Beta 7 arayüzü  
-**Durum:** Kaynak kodu hazır; ilk Windows DLL derlemesi ve gerçek AIMP/telefon testi bekleniyor.
+**Sürüm:** 0.1.2 Preview  
+**Hedef:** Windows üzerinde 32-bit AIMP  
+**AIMP SDK:** v6.00 Beta 7 (build 3090)
 
-AIMP'i yerel ağda UPnP/DLNA MediaRenderer olarak duyurmayı amaçlar. Telefonunuzdaki uyumlu bir kontrol noktası AIMP'i seçerek ses akışını AIMP'e gönderebilir.
+AIMP'i yerel ağda UPnP/DLNA **MediaRenderer** olarak sunar. BubbleUPnP veya Podcast Addict gibi uyumlu bir kontrol uygulamasından AIMP seçilerek telefondaki ses akışı AIMP'e gönderilebilir. Bu eklenti ses alıcısıdır; video oynatmaz.
 
-Telefon uygulaması, telefonda barındırılan ses dosyasının HTTP/HTTPS adresini alıcıya gönderir. Eklenti bu adresi AIMP'in `IAIMPServicePlayer::Play4` API'sine aktarır; ses dosyasının önce bilgisayara indirilmesi gerekmez.
+## Bu sürümde
 
-## Servisler
-- **AVTransport:1:** URI ayarlama, oynat/duraklat/durdur, sonraki/önceki ve zaman konumuna atlama.
-- **RenderingControl:1:** ses seviyesi ve sessize alma.
-- **ConnectionManager:1:** desteklenen giriş aktarım protokollerini bildirir.
+- AIMP'in **Ayarlar → Eklentiler** bölümünden açılabilen bir ayarlar/tanılama penceresi.
+- Wi-Fi/Ethernet IPv4 ağ kartını otomatik seçme veya elle seçip kaydetme.
+- Ağ arayüzleri üzerinden gerçek SSDP **M-SEARCH** taraması.
+- Ağ servislerini yeniden başlatma ve tanılama raporu + günlük kaydını panoya kopyalama.
+- Ağ başlatma hatalarının tek başına AIMP eklentisinin yüklenmesini engellememesi.
+- Ayrıntılı başlangıç ve ağ günlüğü: `%TEMP%\AIMP-UPnP-Receiver.log`.
+- Seçilen ağ arayüzünün SSDP çoklu yayın çıkışı ve grup üyeliği için birlikte kullanılması.
 
-SSDP keşfi UDP 1900 portunda; HTTP cihaz açıklaması ve SOAP kontrol uçları TCP 49152–49162 aralığındaki ilk boş portta çalışır.
+## Kurulum
 
-## Derleme ve kurulum
+1. AIMP'i tamamen kapat. Görev Yöneticisi'nde AIMP işleminin kalmadığından emin ol.
+2. Önceki `AIMP-UPnP-Receiver` klasörünü AIMP'in `Plugins` klasöründen kaldır. Başka bir yerde ikinci bir eski DLL bırakma.
+3. ZIP içindeki `AIMP-UPnP-Receiver` klasörünü AIMP'in `Plugins` klasörüne kopyala. Yapı şu şekilde olmalı: `Plugins\AIMP-UPnP-Receiver\AIMP-UPnP-Receiver.dll`.
+4. AIMP'i yeniden başlat ve **Ayarlar → Eklentiler** bölümünde eklentinin durumunu kontrol et.
+5. Eklentinin **Settings / Ayarlar** penceresini aç. Telefonun bağlı olduğu aynı LAN'a ait Wi-Fi/Ethernet IPv4 adresini seç veya **Auto** kullan.
+6. **Apply / Restart** ile ağ servislerini başlat; ardından **Scan all networks** ile SSDP taraması yap.
+7. Sonuç alınamazsa **Copy report + log** düğmesiyle tanılama çıktısını kopyala.
 
-**Actions → Build AIMP UPnP Receiver (x86)** akışı Windows 2022 üzerinde Win32/x86 DLL üretmeyi hedefler. Derleme başarılı olursa Actions çalışmasının **Artifacts** bölümünden `AIMP-UPnP-Receiver-x86` ZIP'ini indirin.
+## Ağ bilgileri
 
-1. AIMP'i tamamen kapatın.
-2. AIMP'in `Plugins` klasöründe `AIMP-UPnP-Receiver` klasörü oluşturun.
-3. ZIP içindeki `AIMP-UPnP-Receiver.dll` dosyasını bu klasöre kopyalayın.
-4. AIMP'i başlatın ve **Ayarlar → Eklentiler** altında eklentiyi kontrol edin.
-5. AIMP ve telefon aynı yerel ağda olsun. Windows Güvenlik Duvarı sorarsa AIMP için Özel ağ erişimine izin verin.
-6. Telefonda BubbleUPnP veya uyumlu bir UPnP/DLNA kontrol uygulamasından AIMP renderer'ını seçin.
+- SSDP keşfi: UDP 1900, çoklu yayın adresi `239.255.255.250`.
+- Cihaz açıklaması ve SOAP kontrolü: TCP 49152–49162 aralığındaki ilk boş port.
+- Telefon ve AIMP aynı yerel ağda olmalı.
+- Windows Güvenlik Duvarı sorarsa AIMP için **Özel ağ** erişimine izin ver. Güvenlik duvarını tamamen kapatma ve modem üzerinde port yönlendirmesi açma.
 
-**Önemli:** UPnP servis XML'leri ve kaynak kontrolleri hazırlanmıştır. DLL'in üretildiği, x86 mimarisinde olduğu ve beklenen AIMP export'unu taşıdığı yalnızca Actions kontrolleri başarılı olduktan sonra doğrulanmış olur. Gerçek AIMP ve telefonla birlikte çalışma testi ayrıca yapılmalıdır. Bazı kaynak sunucularının özel HTTP başlık/range davranışları cihaz testi gerektirebilir. Bu sürüm ses alıcısıdır, video alıcısı değildir.
+Ayarlar dosyası: `%APPDATA%\AIMP-UPnP-Receiver.ini`  
+Günlük: `%TEMP%\AIMP-UPnP-Receiver.log`
 
-Yalnızca güvenilir özel ağda kullanın; modem üzerinde port yönlendirmesi yapmayın.
+## Önemli test notu
 
-## SDK
-AIMP resmi SDK: https://aimp.ru/?cat=sdk&do=download&os=windows  
-Hazırlıkta referans alınan SDK: v6.00 Beta 7, 22.10.2026.
+GitHub Actions; kaynak bütünlüğünü, API/ağ regresyon kontrollerini, UPnP servis XML'lerini, x86 derlemesini ve AIMP giriş noktasının dışa aktarımını denetler. Gerçek AIMP eklenti yöneticisi durumu ve telefonun AIMP renderer'ını bulması fiziksel bilgisayarda ayrıca doğrulanmalıdır. Bu nedenle bu sürüm hâlâ Preview olarak işaretlidir.
+
+Resmî SDK: https://aimp.ru/?do=download&os=desktop&cat=sdk

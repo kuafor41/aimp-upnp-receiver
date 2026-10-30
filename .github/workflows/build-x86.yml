@@ -7,6 +7,8 @@ on:
     paths:
       - 'source_bundle/v0.1.2/**'
       - '.github/workflows/build-x86.yml'
+      - 'tools/**'
+      - 'README_TR.md'
 
 jobs:
   build:
@@ -22,7 +24,7 @@ jobs:
       - name: Rebuild and verify v0.1.2 source archive
         shell: pwsh
         run: |
-          $parts = Get-ChildItem -LiteralPath 'source_bundle\v0.1.2' -Filter 'part*.b64' | Sort-Object Name
+          $parts = Get-ChildItem -LiteralPath 'source_bundle\\v0.1.2' -Filter 'part*.b64' | Sort-Object Name
           if ($parts.Count -ne 12) { throw "Expected twelve base64 parts; found $($parts.Count)" }
           $encoded = (($parts | ForEach-Object { (Get-Content -Raw -LiteralPath $_.FullName).Trim() }) -join '')
           $bytes = [Convert]::FromBase64String($encoded)
@@ -32,6 +34,9 @@ jobs:
           $expected = 'd6e4b3271307d0a648992b22f5d3fd6cebb1e054a824a72b4326f21a87db610c'
           if ($actual -ne $expected) { throw "Source bundle hash mismatch: $actual" }
           Expand-Archive -LiteralPath $sourceZip -DestinationPath . -Force
+
+      - name: Fix Win32 cursor resource type
+        run: python tools/fix_windows_cursor.py
 
       - name: Check AIMP plugin API, settings and network regression conditions
         run: python tests_check_plugin_api.py
@@ -45,33 +50,37 @@ jobs:
       - name: Build Release DLL
         run: cmake --build build --config Release
 
-      - name: Verify x86 DLL and AIMP exports
+      - name: Verify x86 DLL and undecorated AIMP entry point
         shell: pwsh
         run: |
-          $dllPath = 'build\Release\AIMP-UPnP-Receiver.dll'
+          $dllPath = 'build\\Release\\AIMP-UPnP-Receiver.dll'
           if (-not (Test-Path $dllPath)) { throw "DLL output missing: $dllPath" }
           $programFilesX86 = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFilesX86)
-          $vswhere = Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vswhere = Join-Path $programFilesX86 'Microsoft Visual Studio\\Installer\\vswhere.exe'
           $vsInstall = & $vswhere -latest -property installationPath
-          $dumpbin = Get-ChildItem (Join-Path $vsInstall 'VC\Tools\MSVC') -Filter dumpbin.exe -Recurse |
-            Where-Object { $_.FullName -match 'Hostx64\\x86\\dumpbin.exe$' } |
+          $dumpbin = Get-ChildItem (Join-Path $vsInstall 'VC\\Tools\\MSVC') -Filter dumpbin.exe -Recurse |
+            Where-Object { $_.FullName -match 'Hostx64\\\\x86\\\\dumpbin.exe$' } |
             Select-Object -First 1
           if (-not $dumpbin) { throw 'Could not locate x86-capable dumpbin.exe' }
           $headers = (& $dumpbin.FullName /headers $dllPath | Out-String)
           if ($headers -notmatch '14C machine') { throw 'The DLL is not x86 (IMAGE_FILE_MACHINE_I386)' }
           $exports = (& $dumpbin.FullName /exports $dllPath | Out-String)
-          if ($exports -notmatch 'AIMPPluginGetHeader') { throw 'AIMPPluginGetHeader export missing' }
+          $entryPoint = $exports -split "`r?`n" | Where-Object {
+            $_ -match '^\\s*\\d+\\s+\\d+\\s+[0-9A-Fa-f]+\\s+AIMPPluginGetHeader(\\s*=.*)?\\s*$'
+          }
+          if (-not $entryPoint) { throw "AIMPPluginGetHeader is not exported under its exact undecorated name.`n$exports" }
+          if ($exports -match '_AIMPPluginGetHeader@\\d+') { throw "Decorated AIMP entry point found; AIMP requires the undecorated export.`n$exports" }
 
       - name: Prepare install package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path package\AIMP-UPnP-Receiver | Out-Null
-          Copy-Item build\Release\AIMP-UPnP-Receiver.dll package\AIMP-UPnP-Receiver\
-          Copy-Item README_TR.md package\AIMP-UPnP-Receiver\
-          Copy-Item INSTALL_TR.txt package\AIMP-UPnP-Receiver\
-          Copy-Item VALIDATION_REPORT_TR.txt package\AIMP-UPnP-Receiver\
-          Copy-Item THIRD_PARTY_NOTICES.md package\AIMP-UPnP-Receiver\
-          Compress-Archive -Path package\AIMP-UPnP-Receiver -DestinationPath AIMP-UPnP-Receiver-x86.zip -Force
+          New-Item -ItemType Directory -Force -Path package\\AIMP-UPnP-Receiver | Out-Null
+          Copy-Item build\\Release\\AIMP-UPnP-Receiver.dll package\\AIMP-UPnP-Receiver\\
+          Copy-Item README_TR.md package\\AIMP-UPnP-Receiver\\
+          Copy-Item INSTALL_TR.txt package\\AIMP-UPnP-Receiver\\
+          Copy-Item VALIDATION_REPORT_TR.txt package\\AIMP-UPnP-Receiver\\
+          Copy-Item THIRD_PARTY_NOTICES.md package\\AIMP-UPnP-Receiver\\
+          Compress-Archive -Path package\\AIMP-UPnP-Receiver -DestinationPath AIMP-UPnP-Receiver-x86.zip -Force
 
       - uses: actions/upload-artifact@v4
         with:
