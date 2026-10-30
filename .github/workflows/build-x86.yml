@@ -59,7 +59,35 @@ jobs:
           $vswhere = Join-Path $programFilesX86 'Microsoft Visual Studio\\Installer\\vswhere.exe'
           $vsInstall = & $vswhere -latest -property installationPath
           $dumpbin = Get-ChildItem (Join-Path $vsInstall 'VC\\Tools\\MSVC') -Filter dumpbin.exe -Recurse |
-            Where-Object { $_.FullName -match 'Hostx64\\\\x86\\\\dumpbin.exe$' } |
+            Where-Object { $_.FullName -match 'Hostx64\\x86\\dumpbin\.exe
+            Select-Object -First 1
+          if (-not $dumpbin) { throw 'Could not locate x86-capable dumpbin.exe' }
+          $headers = (& $dumpbin.FullName /headers $dllPath | Out-String)
+          if ($headers -notmatch '14C machine') { throw 'The DLL is not x86 (IMAGE_FILE_MACHINE_I386)' }
+          $exports = (& $dumpbin.FullName /exports $dllPath | Out-String)
+          $entryPoint = $exports -split "`r?`n" | Where-Object {
+            $_ -match '^\s*\d+\s+\d+\s+[0-9A-Fa-f]+\s+AIMPPluginGetHeader(\s*=.*)?\s*$'
+          }
+          if (-not $entryPoint) { throw "AIMPPluginGetHeader is not exported under its exact undecorated name.`n$exports" }
+          if ($exports -match '_AIMPPluginGetHeader@\d+') { throw "Decorated AIMP entry point found; AIMP requires the undecorated export.`n$exports" }
+
+      - name: Prepare install package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path package\\AIMP-UPnP-Receiver | Out-Null
+          Copy-Item build\\Release\\AIMP-UPnP-Receiver.dll package\\AIMP-UPnP-Receiver\\
+          Copy-Item README_TR.md package\\AIMP-UPnP-Receiver\\
+          Copy-Item INSTALL_TR.txt package\\AIMP-UPnP-Receiver\\
+          Copy-Item VALIDATION_REPORT_TR.txt package\\AIMP-UPnP-Receiver\\
+          Copy-Item THIRD_PARTY_NOTICES.md package\\AIMP-UPnP-Receiver\\
+          Compress-Archive -Path package\\AIMP-UPnP-Receiver -DestinationPath AIMP-UPnP-Receiver-x86.zip -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AIMP-UPnP-Receiver-x86
+          path: AIMP-UPnP-Receiver-x86.zip
+          if-no-files-found: error
+ } |
             Select-Object -First 1
           if (-not $dumpbin) { throw 'Could not locate x86-capable dumpbin.exe' }
           $headers = (& $dumpbin.FullName /headers $dllPath | Out-String)
