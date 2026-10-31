@@ -1,4 +1,4 @@
-name: Build AIMP UPnP Receiver v0.1.6 (x86)
+name: Build AIMP UPnP Receiver v0.1.7 (x86)
 
 on:
   workflow_dispatch:
@@ -10,6 +10,7 @@ on:
       - 'source_bundle/v0.1.4-patch/**'
       - 'source_bundle/v0.1.5-patch/**'
       - 'source_bundle/v0.1.6-patch/**'
+      - 'source_bundle/v0.1.7-patch/**'
       - 'ci_tools/**'
       - '.github/workflows/build-x86.yml'
       - 'tools/**'
@@ -63,6 +64,9 @@ jobs:
       - name: Fix Win32 cursor resource type
         run: python tools/fix_windows_cursor.py
 
+      - name: Apply v0.1.7 current AIMP source tracking and media source classification
+        run: python source_bundle/v0.1.7-patch/apply.py
+
       - name: Check AIMP plugin API, settings and network regression conditions
         run: python tests_check_plugin_api.py
 
@@ -113,13 +117,13 @@ jobs:
           Copy-Item 'VALIDATION_REPORT_TR.txt' 'package\AIMP-UPnP-Receiver\'
           Copy-Item 'tools\Add-AIMP-UPnP-FirewallRules.ps1' 'package\AIMP-UPnP-Receiver\'
           Copy-Item 'THIRD_PARTY_NOTICES.md' 'package\AIMP-UPnP-Receiver\'
-          Compress-Archive -Path 'package\AIMP-UPnP-Receiver' -DestinationPath 'AIMP-UPnP-Receiver-v0.1.6-x86.zip' -Force
+          Compress-Archive -Path 'package\AIMP-UPnP-Receiver' -DestinationPath 'AIMP-UPnP-Receiver-v0.1.7-x86.zip' -Force
 
       - name: Publish x86 install package
         uses: actions/upload-artifact@v4
         with:
-          name: AIMP-UPnP-Receiver-v0.1.6-x86
-          path: AIMP-UPnP-Receiver-v0.1.6-x86.zip
+          name: AIMP-UPnP-Receiver-v0.1.7-x86
+          path: AIMP-UPnP-Receiver-v0.1.7-x86.zip
           if-no-files-found: error
 
 
@@ -157,4 +161,11 @@ jobs:
         with:
           name: AIMP-UPnP-Receiver-v0.1.6-source-patch
           path: AIMP-UPnP-Receiver-v0.1.6-overlay.patch
+          if-no-files-found: error
+
+      - name: Publish verified v0.1.7 source overlay
+        uses: actions/upload-artifact@v4
+        with:
+          name: AIMP-UPnP-Receiver-v0.1.7-source-patch
+          path: AIMP-UPnP-Receiver-v0.1.7-overlay.patch
           if-no-files-found: error
