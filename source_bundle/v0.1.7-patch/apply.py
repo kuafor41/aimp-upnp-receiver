@@ -115,12 +115,19 @@ if rejects:
         raise SystemExit(f"Could not locate unique original Snapshot() implementation; found {source.count(old_snapshot)}")
     source = source.replace(old_snapshot, new_snapshot, 1)
 
-    old_uri = "    std::string CurrentUri() { std::lock_guard<std::mutex> l(m_stateMutex); return m_currentUri; }"
-    old_title = "    std::string CurrentTitle() { std::lock_guard<std::mutex> l(m_stateMutex); return m_currentTitle; }"
-    if source.count(old_uri) != 1 or source.count(old_title) != 1:
-        raise SystemExit("Could not locate unique CurrentUri/CurrentTitle methods for v0.1.7 fallback")
-    source = source.replace(old_uri, "    std::string CurrentUri() const { std::lock_guard<std::mutex> l(m_stateMutex); return m_currentUri; }", 1)
-    source = source.replace(old_title, "    std::string CurrentTitle() const { std::lock_guard<std::mutex> l(m_stateMutex); return m_currentTitle; }", 1)
+    for method_name, member_name in (
+        ("CurrentUri", "m_currentUri"),
+        ("CurrentTitle", "m_currentTitle"),
+    ):
+        nonconst = f"    std::string {method_name}() {{ std::lock_guard<std::mutex> l(m_stateMutex); return {member_name}; }}"
+        const = f"    std::string {method_name}() const {{ std::lock_guard<std::mutex> l(m_stateMutex); return {member_name}; }}"
+        if source.count(const) == 1:
+            continue
+        if source.count(nonconst) == 1:
+            source = source.replace(nonconst, const, 1)
+            continue
+        raise SystemExit(f"Could not locate unique {method_name}() method for v0.1.7 fallback")
+
     source_path.write_text(source, encoding="utf-8", newline="\n")
     expected_reject.unlink()
     print("Applied the localized v0.1.7 Snapshot/session methods using stable source anchors.")
