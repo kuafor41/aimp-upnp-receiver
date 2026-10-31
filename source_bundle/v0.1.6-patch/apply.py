@@ -6,16 +6,22 @@ import subprocess
 
 root = Path(__file__).resolve().parent
 parts = sorted(root.glob("part*.b64"))
-if not parts:
-    raise SystemExit("Missing v0.1.6 compressed overlay payload parts")
+if len(parts) != 8:
+    raise SystemExit("Expected 8 v0.1.6 patch parts; found %d" % len(parts))
 encoded = "".join(part.read_text(encoding="ascii").strip() for part in parts)
-compressed = base64.b64decode(encoded, validate=True)
-expected = "0e63167c9fcbaac0c942b812da2af885e491d7f682238a55bf6d2d1a58ff2ce7"
+try:
+    compressed = base64.b64decode(encoded, validate=True)
+except Exception as exc:
+    raise SystemExit(f"Invalid v0.1.6 patch payload: {exc}")
+expected = "0e0cf22d674af38f614115c2e46b9484b585b8c654d16c4bd7ffc21539871685"
 actual = hashlib.sha256(compressed).hexdigest()
 if actual != expected:
-    raise SystemExit(f"v0.1.6 overlay hash mismatch: {actual}")
-patch = lzma.decompress(compressed)
+    raise SystemExit(f"v0.1.6 patch hash mismatch: {actual}")
+try:
+    patch = lzma.decompress(compressed)
+except lzma.LZMAError as exc:
+    raise SystemExit(f"Invalid v0.1.6 compressed patch: {exc}")
 patch_path = Path("AIMP-UPnP-Receiver-v0.1.6-overlay.patch")
 patch_path.write_bytes(patch)
 subprocess.run(["git", "apply", "--whitespace=nowarn", str(patch_path)], check=True)
-print("Applied verified v0.1.6 modular UI, DLNA DMR compatibility, control-point classification and GENA telemetry overlay.")
+print("Applied v0.1.6 integrated dashboard, DLNA DMR, media-session-only RX/TX, loopback relay and GENA overlay.")
