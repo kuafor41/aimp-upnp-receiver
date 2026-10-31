@@ -48,6 +48,10 @@ jobs:
       - name: Apply v0.1.5 telemetry and GENA event overlay
         run: python source_bundle/v0.1.5-patch/apply.py
 
+
+      - name: Apply v0.1.5 const-correctness fix
+        run: python ci_tools/fix_v015_compile.py
+
       - name: Fix Win32 cursor resource type
         run: python tools/fix_windows_cursor.py
 
