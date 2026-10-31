@@ -1,0 +1,117 @@
+name: Build AIMP UPnP Receiver v0.1.4 (x64)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ x64 ]
+    paths:
+      - 'source_bundle/v0.1.2/**'
+      - 'source_bundle/v0.1.3-patch/**'
+      - 'source_bundle/v0.1.4-patch/**'
+      - 'ci_tools/**'
+      - '.github/workflows/build-x64.yml'
+      - 'tools/**'
+      - 'README_TR.md'
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Rebuild and verify v0.1.2 source archive
+        shell: pwsh
+        run: |
+          $parts = Get-ChildItem -LiteralPath 'source_bundle\v0.1.2' -Filter 'part*.b64' | Sort-Object Name
+          if ($parts.Count -ne 12) { throw "Expected twelve base64 parts; found $($parts.Count)" }
+          $encoded = (($parts | ForEach-Object { (Get-Content -Raw -LiteralPath $_.FullName).Trim() }) -join '')
+          $bytes = [Convert]::FromBase64String($encoded)
+          $sourceZip = 'AIMP-UPnP-Receiver-v0.1.2-x86-source.zip'
+          [IO.File]::WriteAllBytes($sourceZip, $bytes)
+          $actual = (Get-FileHash -Algorithm SHA256 $sourceZip).Hash.ToLowerInvariant()
+          $expected = 'd6e4b3271307d0a648992b22f5d3fd6cebb1e054a824a72b4326f21a87db610c'
+          if ($actual -ne $expected) { throw "Source bundle hash mismatch: $actual" }
+          Expand-Archive -LiteralPath $sourceZip -DestinationPath . -Force
+
+      - name: Apply v0.1.3 SSDP compatibility and diagnostics patch
+        run: python ci_tools/apply_v013_patch.py
+
+      - name: Apply v0.1.4 dashboard and diagnostics patch
+        run: python source_bundle/v0.1.4-patch/apply.py
+
+      - name: Configure source for 64-bit AIMP ABI
+        run: python ci_tools/enable_x64.py
+
+      - name: Fix Win32 cursor resource type
+        run: python tools/fix_windows_cursor.py
+
+      - name: Check AIMP plugin API, settings and network regression conditions
+        run: python tests_check_plugin_api.py
+
+      - name: Validate UPnP service descriptions
+        run: python tests_check_scpd.py
+
+      - name: Configure x64
+        run: cmake -S . -B build -A x64
+
+      - name: Build Release DLL
+        run: cmake --build build --config Release
+
+      - name: Verify x64 DLL and undecorated AIMP entry point
+        shell: pwsh
+        run: |
+          $dllPath = 'build\Release\AIMP-UPnP-Receiver.dll'
+          if (-not (Test-Path -LiteralPath $dllPath)) { throw "DLL output missing: $dllPath" }
+
+          $programFilesX86 = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFilesX86)
+          $vswhere = Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\vswhere.exe'
+          if (-not (Test-Path -LiteralPath $vswhere)) { throw "vswhere.exe missing: $vswhere" }
+          $vsInstall = (& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1)
+          if ([string]::IsNullOrWhiteSpace($vsInstall)) { throw 'Visual Studio C++ toolset was not found' }
+
+          $dumpbinRoot = Join-Path $vsInstall 'VC\Tools\MSVC'
+          $dumpbin = Get-ChildItem -LiteralPath $dumpbinRoot -Filter dumpbin.exe -Recurse |
+            Where-Object { $_.FullName -like '*\Hostx64\x64\dumpbin.exe' } |
+            Select-Object -First 1
+          if (-not $dumpbin) { throw "x64-capable dumpbin.exe was not found under $dumpbinRoot" }
+
+          $headers = (& $dumpbin.FullName /headers $dllPath | Out-String)
+          if ($headers -notmatch '8664 machine') { throw 'The DLL is not x64 (IMAGE_FILE_MACHINE_AMD64)' }
+
+          $exports = (& $dumpbin.FullName /exports $dllPath | Out-String)
+          $entryPoint = $exports -split "\r?\n" | Where-Object {
+            $_ -match '^\s*\d+\s+\d+\s+[0-9A-Fa-f]+\s+AIMPPluginGetHeader(\s*=.*)?\s*$'
+          }
+          if (-not $entryPoint) { throw "AIMPPluginGetHeader is not exported under its exact undecorated name.`n$exports" }
+          if ($exports -match '_AIMPPluginGetHeader@\d+') { throw "32-bit decorated AIMP entry point found in x64 DLL.`n$exports" }
+
+      - name: Prepare install package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path 'package\AIMP-UPnP-Receiver' | Out-Null
+          Copy-Item 'build\Release\AIMP-UPnP-Receiver.dll' 'package\AIMP-UPnP-Receiver\'
+          Copy-Item 'README_TR.md' 'package\AIMP-UPnP-Receiver\'
+          Copy-Item 'INSTALL_TR.txt' 'package\AIMP-UPnP-Receiver\'
+          Copy-Item 'VALIDATION_REPORT_TR.txt' 'package\AIMP-UPnP-Receiver\'
+          Copy-Item 'tools\Add-AIMP-UPnP-FirewallRules.ps1' 'package\AIMP-UPnP-Receiver\'
+          Copy-Item 'THIRD_PARTY_NOTICES.md' 'package\AIMP-UPnP-Receiver\'
+          Compress-Archive -Path 'package\AIMP-UPnP-Receiver' -DestinationPath 'AIMP-UPnP-Receiver-v0.1.4-x64.zip' -Force
+
+      - name: Publish x64 install package
+        uses: actions/upload-artifact@v4
+        with:
+          name: AIMP-UPnP-Receiver-v0.1.4-x64
+          path: AIMP-UPnP-Receiver-v0.1.4-x64.zip
+          if-no-files-found: error
+
+      - name: Publish verified v0.1.4 overlay source
+        uses: actions/upload-artifact@v4
+        with:
+          name: AIMP-UPnP-Receiver-v0.1.4-source-patch
+          path: AIMP-UPnP-Receiver-v0.1.4-overlay.patch
+          if-no-files-found: error
