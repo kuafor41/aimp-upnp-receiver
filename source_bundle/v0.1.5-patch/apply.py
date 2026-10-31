@@ -9,7 +9,7 @@ payload = root / "patch.xz.b64"
 if not payload.is_file():
     raise SystemExit("Missing v0.1.5 compressed overlay payload")
 compressed = base64.b64decode(payload.read_text(encoding="ascii").strip(), validate=True)
-expected = "04908b29f20c2fde044abb31b088eac432466d7ff9569cb50f2adfd51b434ce5"
+expected = "ccfdd689bf3967198b044bce2475279fb8e8f06a038eb146d93400e9d54ed5a7"
 actual = hashlib.sha256(compressed).hexdigest()
 if actual != expected:
     raise SystemExit(f"v0.1.5 overlay hash mismatch: {actual}")
