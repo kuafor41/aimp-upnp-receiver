@@ -1,14 +1,16 @@
 from pathlib import Path
-import base64, hashlib, lzma, subprocess
+import base64
+import hashlib
+import lzma
+import subprocess
 
 root = Path(__file__).resolve().parent
-chunks = sorted(root.glob("chunk*.b64"))
-tail = [root / "part03.b64", root / "part04.b64"]
-if not chunks or not all(p.is_file() for p in tail):
-    raise SystemExit("Incomplete v0.1.4 patch payload")
-encoded = "".join(p.read_text(encoding="ascii").strip() for p in chunks + tail)
+chunks = sorted(root.glob("v2chunk*.b64"))
+if len(chunks) != 9:
+    raise SystemExit(f"Expected 9 v0.1.4 overlay chunks; found {len(chunks)}")
+encoded = "".join(p.read_text(encoding="ascii").strip() for p in chunks)
 compressed = base64.b64decode(encoded, validate=True)
-expected = "50c86e7a79ca3ad12fad5bab76098c8361b09f655a1dbbf9dd43698cca84eb14"
+expected = "7829ea1081bce862a6679f6943943289ccf48865435ecb89aa27577eca7fe1de"
 actual = hashlib.sha256(compressed).hexdigest()
 if actual != expected:
     raise SystemExit(f"v0.1.4 overlay hash mismatch: {actual}")
@@ -16,4 +18,4 @@ patch = lzma.decompress(compressed)
 patch_path = Path("AIMP-UPnP-Receiver-v0.1.4-overlay.patch")
 patch_path.write_bytes(patch)
 subprocess.run(["git", "apply", "--whitespace=nowarn", str(patch_path)], check=True)
-print("Applied verified v0.1.4 dashboard, traffic and diagnostics overlay.")
+print("Applied verified v0.1.4 dashboard, read-only playback telemetry and diagnostics overlay.")
