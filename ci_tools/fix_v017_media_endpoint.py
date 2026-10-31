@@ -121,6 +121,11 @@ endpoint_doc = """MEDIA SOURCE ENDPOINT:
 """
 update_doc(README, "**Sürüm:** 0.1.7 Preview", "## 0.1.7 — Doğrudan AIMP URL izleme ve Media Source ayrımı", endpoint_doc)
 update_doc(INSTALL, "AIMP UPnP Receiver 0.1.7 Preview", "MEDIA SOURCE AYRIMI:", endpoint_doc)
-update_doc(VALIDATION, "AIMP UPnP Receiver 0.1.7 Preview", "0.1.7 kaynak izleme ve Media Source ayrımı:", endpoint_doc)
+validation_content = VALIDATION.read_text(encoding="utf-8")
+validation_markers = ("0.1.7 değişiklikleri:", "0.1.7 kaynak izleme ve Media Source ayrımı:")
+validation_marker = next((marker for marker in validation_markers if marker in validation_content), None)
+if validation_marker is None:
+    raise SystemExit("VALIDATION_REPORT_TR.txt: no v0.1.7 section marker found")
+update_doc(VALIDATION, "AIMP UPnP Receiver 0.1.7 Preview", validation_marker, endpoint_doc)
 
 print("Added privacy-safe source endpoint display to diagnostics and Media Source card; updated package documentation.")
