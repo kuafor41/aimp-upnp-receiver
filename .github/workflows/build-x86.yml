@@ -67,6 +67,9 @@ jobs:
       - name: Apply v0.1.7 current AIMP source tracking and media source classification
         run: python source_bundle/v0.1.7-patch/apply.py
 
+      - name: Reapply Win32 cursor resource type after v0.1.7 overlay
+        run: python tools/fix_windows_cursor.py
+
       - name: Check AIMP plugin API, settings and network regression conditions
         run: python tests_check_plugin_api.py
 
