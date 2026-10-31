@@ -51,6 +51,10 @@ jobs:
       - name: Configure source for 64-bit AIMP ABI
         run: python ci_tools/enable_x64.py
 
+
+      - name: Apply v0.1.5 const-correctness fix
+        run: python ci_tools/fix_v015_compile.py
+
       - name: Fix Win32 cursor resource type
         run: python tools/fix_windows_cursor.py
 
