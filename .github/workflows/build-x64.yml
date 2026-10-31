@@ -63,6 +63,9 @@ jobs:
       - name: Apply v0.1.6 modular UI, DLNA and diagnostics overlay
         run: python source_bundle/v0.1.6-patch/apply.py
 
+      - name: Write x64-specific v0.1.6 package documentation
+        run: python ci_tools/fix_v016_x64_docs.py
+
       - name: Fix Win32 cursor resource type
         run: python tools/fix_windows_cursor.py
 

@@ -1,49 +1,58 @@
-# AIMP UPnP Receiver
+# AIMP UPnP Receiver (64-bit)
 
-Sürüm: 0.1.5 Preview
-Hedef: Windows üzerindeki AIMP (x86/x64; mimari ilgili GitHub Actions dalıyla belirlenir)
-SDK: AIMP v6.00 Beta 7 (build 3090)
+**Sürüm:** 0.1.6 Preview  
+**Hedef:** Windows üzerinde 64-bit AIMP  
+**SDK:** AIMP v6.00 Beta 7 (build 3090)
 
-AIMP'i aynı yerel ağdaki BubbleUPnP, Podcast Addict ve uyumlu kontrol noktaları için UPnP/DLNA MediaRenderer olarak sunar. Eklenti medya kaynağının adresini AIMP'e iletir; telefon hafızasındaki dosyaları kendi başına sunan bir MediaServer değildir.
+AIMP'i BubbleUPnP, Podcast Addict ve uyumlu telefon uygulamaları için tek bir UPnP/DLNA **MediaRenderer** olarak sunar. UPnP Renderer Core, DLNA uyumluluğu, ağ tanılaması, GENA ve medya köprüsü aynı `AIMP-UPnP-Receiver.dll` içindedir. Ayrı DLL kurulmaz.
 
-## 0.1.5 — Ağ izleme ve çift yönlü oynatma olayları
-- Dashboard RX/TX kartları seçili Wi-Fi/Ethernet adaptörünün Windows GetIfTable2 sayaçlarını gösterir: dashboard açıldıktan sonra alınan/gönderilen toplam MB ve anlık KB/s.
-- Adaptör sayaçları seçili ağ kartındaki tüm trafiği kapsar; yalnızca ses dosyasına ait değildir. UPnP HTTP/SSDP kontrol sayaçları tanılama raporunda ayrıca korunur.
-- AIMP'in yerel Play/Pause/Stop/Seek değişiklikleri hafif bir oynatıcı gözlemcisiyle algılanır ve AVTransport GENA NOTIFY olarak abone kontrol noktasına gönderilir.
-- AIMP'in yerel ses seviyesi/sessiz değişiklikleri RenderingControl GENA olayı olarak bildirilir. Normal oynatma ilerlemesi için sürekli olay gönderilmez.
-- Uzaktan gelen UPnP komutlarından sonra gözlemci durumu eşitlenir; yinelenen bildirimlerin azaltılması hedeflenir.
-- Medya kaynağı türü gizlilik gözetilerek sınıflandırılır: özel/LAN adayı IP, genel IP, hostname, loopback veya HTTP dışı şema. Tam URL, dosya yolu ve imzalı sorgu belirteçleri rapora yazılmaz.
-- Önceki siyah/yeşil dashboard, SOAP tanılama, dönen geçici günlük ve pasif ağ-değişikliği uyarısı korunur.
+## 0.1.6 — DLNA ve yalnızca medya oturumuna ait RX/TX
 
-## UPnP, DLNA ve yerel dosyalar
-UPnP keşif ve kontrol trafiği yerel ağ üzerinden çalışır. Ancak ses içeriği, SetAVTransportURI ile bildirilen medya kaynağından doğrudan AIMP tarafından alınır. Kaynak internet üzerindeyse internet gerekir; telefon uygulaması indirilmiş dosyayı geçici bir LAN HTTP/DLNA adresiyle sunuyorsa internet gerekmeden yerel ağdan aktarılabilir.
+- UPnP Renderer Core, SSDP keşfi, SOAP/HTTP kontrolü, oynatma, ses seviyesi ve GENA altyapısı korunur.
+- DLNA DMR-1.50 cihaz bildirimi sunulur. ConnectionManager medya formatı bilgisi tek kaynaktan üretilir.
+- HTTP GET, HEAD ve byte-range (Range / If-Range) istekleri tek eklentinin yerel medya köprüsünden geçirilir.
+- **UPnP AUDIO RX:** yalnızca aktif medya oturumundan başarıyla alınıp AIMP'e teslim edilen ses gövdesi baytları.
+- **UPnP AUDIO TX:** yalnızca aynı medya kaynağına gönderilen GET / HEAD / Range isteklerinin uygulama verisi. TCP/IP/TLS/Ethernet çerçeve başlıkları değildir; RX'ten çok daha küçük olması normaldir.
+- Her yeni SetAVTransportURI ile sayaçlar sıfırlanır. Önceki parçadan gecikerek gelen veri yeni oturumun sayaçlarına eklenmez.
+- Medya URL'si, aynı DLL içindeki ve yalnızca 127.0.0.1 üzerinde dinleyen geçici HTTP köprüsüne çevrilir. Köprü LAN'a açılmaz.
+- Köprü başlatılamazsa doğrudan oynatma yedeği korunur ve medya RX/TX değerleri N/A gösterilir.
+- SSDP, SOAP, GENA, device.xml ve diğer programların internet trafiği medya sayaçlarına dahil edilmez.
+- Başlık yanında küçük puntoda `developed by Altug T.` gösterilir.
 
-Bu eklenti MediaRenderer rolündedir. Telefonun özel uygulama deposuna erişemez ve telefon adına MediaServer oluşturamaz. İnternet kesildiğinde mevcut medya kaynağı çalışmıyorsa, telefon uygulamasının indirilmiş dosyayı LAN üzerinden paylaşması gerekir. 0.1.5 kaynak türünü teşhis eder; telefonda yerel medya sunucusu bulunduğunu varsaymaz.
+## RX/TX yönü ve port ayrımı
+
+Podcast Addict telefondaki indirilmiş dosyayı LAN üzerinden sunuyorsa ses verisi telefondan PC'ye gelir; büyük değer RX'tir. PC'den medya sunucusuna gönderilen GET/Range istekleri TX'tir ve doğal olarak daha küçüktür.
+
+SSDP keşfi UDP 1900, UPnP cihaz/kontrol/eventing HTTP TCP 49152–49162 üzerinden çalışır. Ses dosyası bu kontrol portlarından taşınmaz. AIMP gerçek medya URL'sine ayrı bağlantı açar; RX/TX ölçümü bu ses oturumunu izler.
 
 ## Kurulum
+
 1. AIMP'i tamamen kapat.
-2. AIMP'in Plugins klasöründeki eski AIMP-UPnP-Receiver klasörünü kaldır.
-3. ZIP içindeki AIMP-UPnP-Receiver klasörünü Plugins içine kopyala.
-4. AIMP'i başlat ve Ayarlar → Eklentiler → AIMP UPnP Receiver → Settings bölümünü aç.
-5. Telefonla aynı LAN üzerindeki Wi-Fi/Ethernet IPv4 kartını seç; Apply / restart düğmesine bas.
-6. BubbleUPnP veya Podcast Addict'te renderer listesini yenile.
+2. AIMP'in `Plugins` klasöründeki eski `AIMP-UPnP-Receiver` klasörünü yedekleyip kaldır.
+3. ZIP içindeki `AIMP-UPnP-Receiver` klasörünü `Plugins` içine kopyala.
+4. AIMP'i başlat; Ayarlar → Eklentiler → AIMP UPnP Receiver → Settings bölümünü aç.
+5. Telefonla aynı LAN üzerindeki Wi-Fi/Ethernet IPv4 adaptörünü seçip Apply / restart düğmesine bas.
+6. Podcast Addict veya BubbleUPnP içinden renderer listesini yenile.
 
-## Windows Güvenlik Duvarı
-Windows ağ profilinin ev ağında Private / Özel olduğundan emin ol. AIMP.exe için gelen UDP 1900 ve TCP 49152–49162 trafiği engelleniyorsa ZIP'teki Add-AIMP-UPnP-FirewallRules.ps1 betiğini AIMP açıkken Yönetici olarak PowerShell üzerinden çalıştır. Betik yalnızca AIMP.exe için, yalnızca Özel profil ve LocalSubnet kaynaklarıyla iki kural oluşturur. Public profile izin vermez ve mevcut ilgisiz kuralları değiştirmez.
+## Güvenlik
 
-Güvenlik duvarını tamamen kapatma ve modem üzerinde port yönlendirmesi açma.
+Windows ağ profilinin ev ağında Özel / Private olduğundan emin ol. AIMP.exe için gelen UDP 1900 ve TCP 49152–49162 trafiğine Özel ağda izin ver. Medya köprüsü yalnızca loopback kullandığı için LAN üzerinde ek medya portu açılmaz. Güvenlik duvarını tamamen kapatma ve modem üzerinde port yönlendirmesi açma.
 
-## Ağ ve medya tanılaması
-- Remote SSDP datagrams received = 0 ve valid M-SEARCH requests = 0: telefondan gelen SSDP paketi AIMP'e ulaşmamış; UDP 1900 Özel ağ kuralını kontrol et.
-- device.xml GET/HEAD > 0: uzak kontrol noktası cihaz açıklamasını çekmiş; keşif ve açıklama HTTP yolu çalışıyor.
-- Dashboard RX/TX: seçili adaptörün tüm trafiği; ses akışının tek başına ölçümü değildir.
-- UPnP HTTP/SSDP byte sayaçları: kontrol/keşif/eventing trafiği; medya payload'ı değildir.
-- Media source: kaynağın LAN adayı mı, genel IP mi, hostname mi olduğunu gizli URL bilgilerini göstermeden özetler. Hostname tek başına yerel ağ erişimini kanıtlamaz.
-- Yerel AIMP kontrollerinden telefona bildirim, kontrol noktası GENA eventing abonesiyse mümkündür. Her telefon uygulaması bu olayları aynı şekilde tüketmeyebilir; gerçek uygulama testi gerekir.
+## Tanılama
 
-Copy diagnostics raporu ve son log bölümünü panoya kopyalar. Günlük %TEMP%\AIMP-UPnP-Receiver.log; ayarlar %APPDATA%\AIMP-UPnP-Receiver.ini.
+- UPnP AUDIO RX artışı gerçek ses gövdesinin AIMP'e teslim edildiğini gösterir.
+- UPnP AUDIO TX yalnızca aynı medya kaynağına giden HTTP istek uygulama verisidir.
+- Media proxy READY değilse doğrudan oynatma yedeği kullanılır; medya sayacı N/A olur.
+- Tam URL, dosya yolu ve imzalı sorgu parametreleri rapor ve loga yazılmaz.
+- GENA bildirimlerinin telefonda görünmesi için kontrol noktasının eventing aboneliği oluşturması ve olayları tüketmesi gerekir.
 
-## Test kapsamı
-CI; 40 kaynak/API, ağ, UI, sayaç ve eventing regresyon kontrolünü; üç UPnP servis XML'ini; Windows DLL derlemesini; mimariyi ve AIMPPluginGetHeader dışa aktarımını doğrular. CI, telefon uygulamalarının GENA bildirimlerini tükettiğini veya yerel dosyayı LAN üzerinden sunduğunu kanıtlayamaz. BubbleUPnP ve Podcast Addict ile gerçek cihaz testi ayrıca yapılmalıdır. Bu nedenle sürüm Preview olarak işaretlidir.
+Günlük: `%TEMP%\\AIMP-UPnP-Receiver.log`  
+Ayarlar: `%APPDATA%\\AIMP-UPnP-Receiver.ini`
+
+## Test kapsamı ve sınırlar
+
+CI; AIMP plugin/API, UI, medya oturumu, RX/TX, Range, DLNA, GENA ve ağ regresyon kontrollerini; üç UPnP servis XML'ini; Windows x64 DLL derlemesini, PE AMD64 mimarisini ve AIMPPluginGetHeader dışa aktarımını doğrular. CI gerçek telefon/AIMP oynatmasını kanıtlayamaz; Podcast Addict ve BubbleUPnP ile gerçek cihaz testi ayrıca gereklidir. Bu nedenle sürüm Preview olarak kalır.
+
+Eklenti MediaRenderer rolündedir; telefonun özel uygulama deposuna doğrudan erişmez. Yerel dosyanın internet kesikken çalınabilmesi için telefon uygulamasının indirilmiş dosyayı LAN üzerinden sunması gerekir.
 
 Resmî SDK: https://aimp.ru/?do=download&os=desktop&cat=sdk
