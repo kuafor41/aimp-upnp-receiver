@@ -1,9 +1,9 @@
-name: Build AIMP UPnP Receiver v0.1.7 (x64)
+name: Build AIMP UPnP Receiver v0.1.8 (x64)
 
 on:
   workflow_dispatch:
   push:
-    branches: [ x64 ]
+    branches: [ x64, feature/v0.1.8-metadata-x64 ]
     paths:
       - 'source_bundle/v0.1.2/**'
       - 'source_bundle/v0.1.3-patch/**'
@@ -11,6 +11,7 @@ on:
       - 'source_bundle/v0.1.5-patch/**'
       - 'source_bundle/v0.1.6-patch/**'
       - 'source_bundle/v0.1.7-patch/**'
+      - 'source_bundle/v0.1.8-patch/**'
       - 'ci_tools/**'
       - '.github/workflows/build-x64.yml'
       - 'tools/**'
@@ -19,6 +20,7 @@ on:
       - 'VALIDATION_REPORT_TR.txt'
       - 'tests_check_plugin_api.py'
       - 'tests_check_scpd.py'
+      - 'tests_check_metadata.py'
 
 jobs:
   build:
@@ -83,6 +85,15 @@ jobs:
       - name: Add privacy-safe original media endpoint to diagnostics and dashboard
         run: python ci_tools/fix_v017_media_endpoint.py
 
+      - name: Apply v0.1.8 UPnP DIDL-Lite metadata bridge and AIMP providers
+        run: python source_bundle/v0.1.8-patch/apply.py
+
+      - name: Update v0.1.8 metadata documentation
+        run: python ci_tools/update_v018_docs.py
+
+      - name: Validate v0.1.8 metadata provider conditions
+        run: python tests_check_metadata.py
+
       - name: Check AIMP plugin API, settings and network regression conditions
         run: python tests_check_plugin_api.py
 
@@ -133,13 +144,13 @@ jobs:
           Copy-Item 'VALIDATION_REPORT_TR.txt' 'package\AIMP-UPnP-Receiver\'
           Copy-Item 'tools\Add-AIMP-UPnP-FirewallRules.ps1' 'package\AIMP-UPnP-Receiver\'
           Copy-Item 'THIRD_PARTY_NOTICES.md' 'package\AIMP-UPnP-Receiver\'
-          Compress-Archive -Path 'package\AIMP-UPnP-Receiver' -DestinationPath 'AIMP-UPnP-Receiver-v0.1.7-x64.zip' -Force
+          Compress-Archive -Path 'package\AIMP-UPnP-Receiver' -DestinationPath 'AIMP-UPnP-Receiver-v0.1.8-x64.zip' -Force
 
       - name: Publish x64 install package
         uses: actions/upload-artifact@v4
         with:
-          name: AIMP-UPnP-Receiver-v0.1.7-x64
-          path: AIMP-UPnP-Receiver-v0.1.7-x64.zip
+          name: AIMP-UPnP-Receiver-v0.1.8-x64
+          path: AIMP-UPnP-Receiver-v0.1.8-x64.zip
           if-no-files-found: error
 
       - name: Publish verified v0.1.4 overlay source
@@ -163,9 +174,9 @@ jobs:
           path: AIMP-UPnP-Receiver-v0.1.6-overlay.patch
           if-no-files-found: error
 
-      - name: Publish verified v0.1.7 source overlay
+      - name: Publish verified v0.1.8 metadata source overlay
         uses: actions/upload-artifact@v4
         with:
-          name: AIMP-UPnP-Receiver-v0.1.7-source-patch
-          path: AIMP-UPnP-Receiver-v0.1.7-overlay.patch
+          name: AIMP-UPnP-Receiver-v0.1.8-source-patch
+          path: AIMP-UPnP-Receiver-v0.1.8-overlay.patch
           if-no-files-found: error
