@@ -44,10 +44,7 @@ README.write_text(readme, encoding="utf-8", newline="\n")
 
 install = INSTALL.read_text(encoding="utf-8")
 install = replace_once(install, "AIMP UPnP Receiver 0.1.7 Preview", "AIMP UPnP Receiver 0.1.8 Preview", "INSTALL version")
-install = insert_once(
-    install,
-    "6) BubbleUPnP veya Podcast Addict uygulamasında renderer listesini yenile.\n",
-    """
+install_section = """
 
 UPnP PARÇA BİLGİSİ / KAPAK:
 - Podcast Addict'in değiştirilmesi gerekmez. Uygulamanın SetAVTransportURI ile gönderdiği DIDL-Lite CurrentURIMetaData alanı okunur.
@@ -55,29 +52,36 @@ UPnP PARÇA BİLGİSİ / KAPAK:
 - Metadata gönderilmemişse mevcut ses akışı kesilmez; AIMP'in gömülü MP3/FLAC vb. etiket okuması kendi normal davranışında devam eder.
 - Medya tam dosya olarak diske önbelleklenmez; akış/proxy ve medya RX/TX sayaçları v0.1.7 ile aynı şekilde çalışır.
 
-""",
-    "INSTALL v0.1.8 section",
-)
+"""
+if "UPnP PARÇA BİLGİSİ / KAPAK:" not in install:
+    candidates = [
+        "6) BubbleUPnP veya Podcast Addict uygulamasında renderer listesini yenile.\n",
+        "6) Podcast Addict veya BubbleUPnP içinden renderer listesini yenile.\n",
+    ]
+    matches = [anchor for anchor in candidates if install.count(anchor) == 1]
+    if len(matches) != 1:
+        raise SystemExit(f"INSTALL v0.1.8 section: expected one known install step 6, found {len(matches)}")
+    install = insert_once(install, matches[0], install_section, "INSTALL v0.1.8 section")
 INSTALL.write_text(install, encoding="utf-8", newline="\n")
 
 validation = VALIDATION.read_text(encoding="utf-8")
 validation = replace_once(validation, "AIMP UPnP Receiver 0.1.7 Preview", "AIMP UPnP Receiver 0.1.8 Preview", "validation version")
-validation = insert_once(
-    validation,
-    "AIMP UPnP Receiver 0.1.8 Preview — Doğrulama Notu\n\n",
-    """0.1.8 değişiklikleri:
+validation_section = """0.1.8 değişiklikleri:
 - UPnP CurrentURIMetaData / DIDL-Lite içinden başlık, sanatçı, albüm, album artist, tür, tarih, açıklama, track number ve süre ayrıştırılır.
 - IAIMPExtensionFileInfoProvider, aktif token ile eşleşen loopback medya URL'si için AIMP IAIMPFileInfo alanlarını sağlar.
 - IAIMPExtensionAlbumArtProvider, upnp:albumArtURI adresini AIMP'in kapak servisine sunar; host kontrolü, image MIME türü, zaman aşımı ve 8 MiB boyut sınırı uygulanır.
 - Sağlayıcı kayıt/çıkış yaşam döngüsü ve başarısız metadata/kapak durumlarında mevcut medya proxy yolunun bozulmaması kontrol edilir.
 - Tam dosyanın diske indirilmesi veya çalma başlamadan tamamlanmasını bekleme yapılmaz; native etiket okuyucu fallback olarak kalır.
 
-""",
-    "validation v0.1.8 section",
-)
+"""
+if "0.1.8 değişiklikleri:" not in validation:
+    first_line_end = validation.find("\n")
+    if first_line_end < 0:
+        raise SystemExit("Validation report title line was not found")
+    validation = validation[:first_line_end + 1] + "\n" + validation_section + validation[first_line_end + 1:]
 validation = validation.replace(
     "56 AIMP plugin/API, UI, ağ, medya oturumu, URL hook, mevcut dosya bilgisi, kaynak sınıflandırması, RX/TX, Range, DLNA ve GENA regresyon kontrolü.",
     "56 mevcut AIMP plugin/API regresyon kontrolüne ek olarak v0.1.8 metadata sağlayıcı kontrolleri; UPnP DIDL-Lite, FileInfo ve AlbumArt uzantı kayıtları, token eşlemesi ve güvenli kapak indirme sınırları.",
 )
 VALIDATION.write_text(validation, encoding="utf-8", newline="\n")
-print("Updated v0.1.8 package documentation and validation notes.")
+print("Updated v0.1.8 metadata documentation (x86/x64 install-step variants supported).")
