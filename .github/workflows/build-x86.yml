@@ -1,9 +1,9 @@
-name: Build AIMP UPnP Receiver v0.1.8 (x86)
+name: Build AIMP UPnP Receiver v0.1.8.1 (x86)
 
 on:
   workflow_dispatch:
   push:
-    branches: [ x86, feature/v0.1.8-metadata-x86 ]
+    branches: [ x86, feature/v0.1.8-metadata-x86, fix/upnp-stop-after-track-x86 ]
     paths:
       - 'source_bundle/v0.1.2/**'
       - 'source_bundle/v0.1.3-patch/**'
@@ -82,6 +82,9 @@ jobs:
       - name: Update v0.1.8 metadata documentation
         run: python ci_tools/update_v018_docs.py
 
+      - name: Prevent AIMP local-playlist auto-advance after each UPnP track
+        run: python ci_tools/fix_v0181_upnp_stop_after_track.py
+
       - name: Validate v0.1.8 metadata provider conditions
         run: python tests_check_metadata.py
 
@@ -135,13 +138,13 @@ jobs:
           Copy-Item 'VALIDATION_REPORT_TR.txt' 'package\AIMP-UPnP-Receiver\'
           Copy-Item 'tools\Add-AIMP-UPnP-FirewallRules.ps1' 'package\AIMP-UPnP-Receiver\'
           Copy-Item 'THIRD_PARTY_NOTICES.md' 'package\AIMP-UPnP-Receiver\'
-          Compress-Archive -Path 'package\AIMP-UPnP-Receiver' -DestinationPath 'AIMP-UPnP-Receiver-v0.1.8-x86.zip' -Force
+          Compress-Archive -Path 'package\AIMP-UPnP-Receiver' -DestinationPath 'AIMP-UPnP-Receiver-v0.1.8.1-x86.zip' -Force
 
       - name: Publish x86 install package
         uses: actions/upload-artifact@v4
         with:
-          name: AIMP-UPnP-Receiver-v0.1.8-x86
-          path: AIMP-UPnP-Receiver-v0.1.8-x86.zip
+          name: AIMP-UPnP-Receiver-v0.1.8.1-x86
+          path: AIMP-UPnP-Receiver-v0.1.8.1-x86.zip
           if-no-files-found: error
 
 
