@@ -44,6 +44,12 @@ elif 'target_include_directories(AIMP-UPnP-Receiver PRIVATE src "' + sdk_var + '
 CMAKE.write_text(cmake, encoding="utf-8", newline="\n")
 
 source = SOURCE.read_text(encoding="utf-8")
+source = replace_once(
+    source,
+    "INT32 WINAPI GetCategory() override { return AIMP_ALBUMART_PROVIDER_CATEGORY_INTERNET; }",
+    "DWORD WINAPI GetCategory() override { return AIMP_ALBUMART_PROVIDER_CATEGORY_INTERNET; }",
+    "Beta 8 IAIMPExtensionAlbumArtProvider::GetCategory ABI",
+)
 
 enum_old = "enum class PlayerOp { Play, Resume, Pause, Stop, Next, Previous, Seek, Volume, Mute, Snapshot };"
 enum_new = "enum class PlayerOp { Play, Resume, Pause, Stop, Next, Previous, Seek, Volume, Mute, Snapshot, RestoreAutoAdvance };"
