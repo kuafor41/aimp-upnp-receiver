@@ -200,6 +200,7 @@ jobs:
 
 
       - name: Publish verified source archive for diagnostics
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: AIMP-UPnP-Receiver-v0.1.2-source
@@ -209,6 +210,7 @@ jobs:
 
 
       - name: Publish verified v0.1.3 patch source
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: AIMP-UPnP-Receiver-v0.1.3-source-patch
@@ -217,6 +219,7 @@ jobs:
           retention-days: 1
 
       - name: Publish verified v0.1.4 overlay source
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: AIMP-UPnP-Receiver-v0.1.4-source-patch
@@ -225,6 +228,7 @@ jobs:
           retention-days: 1
 
       - name: Publish verified v0.1.5 source overlay
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: AIMP-UPnP-Receiver-v0.1.5-source-patch
@@ -233,6 +237,7 @@ jobs:
           retention-days: 1
 
       - name: Publish verified v0.1.6 source overlay
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: AIMP-UPnP-Receiver-v0.1.6-source-patch
@@ -241,6 +246,7 @@ jobs:
           retention-days: 1
 
       - name: Publish verified v0.1.8 metadata source overlay
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: AIMP-UPnP-Receiver-v0.1.8-source-patch
