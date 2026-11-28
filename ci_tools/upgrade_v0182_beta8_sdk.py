@@ -81,7 +81,7 @@ plugin_test = plugin_test.replace(
     '"IID_IAIMPExternalSettingsDialog" in HEADER\n        and "0x41494D50,0x4578,0x7472" in HEADER',
     '"IID_IAIMPExternalSettingsDialog" in HEADER\n        and re.search(r"0x41494D50\\s*,\\s*0x4578\\s*,\\s*0x7472", HEADER) is not None',
 )
-PLUGIN_TEST.write_text(plugin_test, encoding="utf-8", newline="\\n")
+PLUGIN_TEST.write_text(plugin_test, encoding="utf-8", newline="\n")
 source = replace_once(
     source,
     "INT32 WINAPI GetCategory() override { return AIMP_ALBUMART_PROVIDER_CATEGORY_INTERNET; }",
