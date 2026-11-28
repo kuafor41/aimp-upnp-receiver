@@ -20,6 +20,8 @@ SDK_WRAPPER.write_text(
 // CI supplies the exact Sources/Cpp directory from the verified SDK archive.
 #include "apiPlugin.h"
 #include "apiPlayer.h"
+#include "apiFileManager.h"
+#include "apiAlbumArt.h"
 """,
     encoding="utf-8",
     newline="\n",
