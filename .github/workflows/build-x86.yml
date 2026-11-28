@@ -1,5 +1,8 @@
 name: Build AIMP UPnP Receiver v0.1.8.1 (x86)
 
+permissions:
+  contents: write
+
 on:
   workflow_dispatch:
   push:
@@ -140,12 +143,59 @@ jobs:
           Copy-Item 'THIRD_PARTY_NOTICES.md' 'package\AIMP-UPnP-Receiver\'
           Compress-Archive -Path 'package\AIMP-UPnP-Receiver' -DestinationPath 'AIMP-UPnP-Receiver-v0.1.8.1-x86.zip' -Force
 
+      - name: Publish install ZIP as GitHub prerelease asset (independent of Actions artifact quota)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $api = "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY"
+          $headers = @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept = "application/vnd.github+json"
+            "X-GitHub-Api-Version" = "2022-11-28"
+          }
+          $tag = 'upnp-v0.1.8.1-x86'
+          $release = $null
+          try {
+            $release = Invoke-RestMethod -Method Get -Uri "$api/releases/tags/$tag" -Headers $headers
+          }
+          catch {
+            $statusCode = 0
+            if ($_.Exception.Response -and $_.Exception.Response.StatusCode) {
+              $statusCode = [int]$_.Exception.Response.StatusCode
+            }
+            if ($statusCode -ne 404) { throw }
+          }
+          if (-not $release) {
+            $body = @{
+              tag_name = $tag
+              target_commitish = $env:GITHUB_SHA
+              name = 'AIMP UPnP Receiver v0.1.8.1 (x86)'
+              body = 'UPnP playback hotfix: arm AIMP StopAfterTrack for each successfully started remote item so AIMP does not fall through to its local playlist. Existing playlists are not modified.'
+              draft = $false
+              prerelease = $true
+            } | ConvertTo-Json
+            $release = Invoke-RestMethod -Method Post -Uri "$api/releases" -Headers $headers -ContentType 'application/json' -Body $body
+          }
+          $assetName = 'AIMP-UPnP-Receiver-v0.1.8.1-x86.zip'
+          $oldAssets = @($release.assets | Where-Object { $_.name -eq $assetName })
+          foreach ($oldAsset in $oldAssets) {
+            Invoke-RestMethod -Method Delete -Uri "$api/releases/assets/$($oldAsset.id)" -Headers $headers | Out-Null
+          }
+          $assetPath = Join-Path $PWD $assetName
+          if (-not (Test-Path -LiteralPath $assetPath)) { throw "Install package not found: $assetPath" }
+          $uploadUri = "https://uploads.github.com/repos/$env:GITHUB_REPOSITORY/releases/$($release.id)/assets?name=$([uri]::EscapeDataString($assetName))"
+          Invoke-RestMethod -Method Post -Uri $uploadUri -Headers $headers -InFile $assetPath -ContentType 'application/zip' | Out-Null
+          Write-Host "Published prerelease asset: https://github.com/$env:GITHUB_REPOSITORY/releases/tag/$tag"
+
       - name: Publish x86 install package
         uses: actions/upload-artifact@v4
         with:
           name: AIMP-UPnP-Receiver-v0.1.8.1-x86
           path: AIMP-UPnP-Receiver-v0.1.8.1-x86.zip
           if-no-files-found: error
+          retention-days: 1
 
 
       - name: Publish verified source archive for diagnostics
@@ -154,6 +204,7 @@ jobs:
           name: AIMP-UPnP-Receiver-v0.1.2-source
           path: AIMP-UPnP-Receiver-v0.1.2-x86-source.zip
           if-no-files-found: error
+          retention-days: 1
 
 
       - name: Publish verified v0.1.3 patch source
@@ -162,6 +213,7 @@ jobs:
           name: AIMP-UPnP-Receiver-v0.1.3-source-patch
           path: AIMP-UPnP-Receiver-v0.1.3-overlay.patch
           if-no-files-found: error
+          retention-days: 1
 
       - name: Publish verified v0.1.4 overlay source
         uses: actions/upload-artifact@v4
@@ -169,6 +221,7 @@ jobs:
           name: AIMP-UPnP-Receiver-v0.1.4-source-patch
           path: AIMP-UPnP-Receiver-v0.1.4-overlay.patch
           if-no-files-found: error
+          retention-days: 1
 
       - name: Publish verified v0.1.5 source overlay
         uses: actions/upload-artifact@v4
@@ -176,6 +229,7 @@ jobs:
           name: AIMP-UPnP-Receiver-v0.1.5-source-patch
           path: AIMP-UPnP-Receiver-v0.1.5-overlay.patch
           if-no-files-found: error
+          retention-days: 1
 
       - name: Publish verified v0.1.6 source overlay
         uses: actions/upload-artifact@v4
@@ -183,6 +237,7 @@ jobs:
           name: AIMP-UPnP-Receiver-v0.1.6-source-patch
           path: AIMP-UPnP-Receiver-v0.1.6-overlay.patch
           if-no-files-found: error
+          retention-days: 1
 
       - name: Publish verified v0.1.8 metadata source overlay
         uses: actions/upload-artifact@v4
@@ -190,3 +245,4 @@ jobs:
           name: AIMP-UPnP-Receiver-v0.1.8-source-patch
           path: AIMP-UPnP-Receiver-v0.1.8-overlay.patch
           if-no-files-found: error
+          retention-days: 1
