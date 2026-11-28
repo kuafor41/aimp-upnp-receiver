@@ -39,6 +39,13 @@ if "AIMP_SDK_CPP_DIR" not in cmake:
         'target_include_directories(AIMP-UPnP-Receiver PRIVATE src "' + sdk_var + '")'
     )
     cmake = replace_once(cmake, old_include, new_include, "CMake Beta 8 SDK include path")
+if "UNICODE" not in cmake:
+    cmake = replace_once(
+        cmake,
+        "  _CRT_SECURE_NO_WARNINGS\\n)",
+        "  _CRT_SECURE_NO_WARNINGS\\n  UNICODE\\n  _UNICODE\\n)",
+        "CMake Unicode SDK definitions",
+    )
 elif 'target_include_directories(AIMP-UPnP-Receiver PRIVATE src "' + sdk_var + '")' not in cmake:
     raise SystemExit("CMake already references AIMP_SDK_CPP_DIR but the SDK include path is malformed.")
 CMAKE.write_text(cmake, encoding="utf-8", newline="\n")
