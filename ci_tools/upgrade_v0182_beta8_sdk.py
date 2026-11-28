@@ -44,6 +44,44 @@ elif 'target_include_directories(AIMP-UPnP-Receiver PRIVATE src "' + sdk_var + '
 CMAKE.write_text(cmake, encoding="utf-8", newline="\n")
 
 source = SOURCE.read_text(encoding="utf-8")
+
+# Update the inherited API regression test so it inspects the real SDK headers,
+# rather than expecting their declarations to be duplicated in our wrapper.
+PLUGIN_TEST = Path("tests_check_plugin_api.py")
+if not PLUGIN_TEST.exists():
+    raise SystemExit("Required AIMP plugin API regression test is missing from the source archive.")
+plugin_test = PLUGIN_TEST.read_text(encoding="utf-8")
+plugin_test = plugin_test.replace(
+    "from pathlib import Path\n\nROOT = Path(__file__).resolve().parent\n",
+    "from pathlib import Path\nimport os\nimport re\n\nROOT = Path(__file__).resolve().parent\n",
+    1,
+)
+old_header_block = 'HEADER = (ROOT / "src" / "AimpSdkMinimal.h").read_text(encoding="utf-8")'
+new_header_block = '''WRAPPER = (ROOT / "src" / "AimpSdkMinimal.h").read_text(encoding="utf-8")
+SDK_CPP = Path(os.environ.get("AIMP_SDK_CPP_DIR", ""))
+SDK_HEADER_NAMES = ("apiPlugin.h", "apiPlayer.h", "apiPlaylists.h", "apiFileManager.h", "apiObjects.h")
+if not SDK_CPP.is_dir() or any(not (SDK_CPP / name).is_file() for name in SDK_HEADER_NAMES):
+    raise SystemExit("The verified official AIMP SDK headers are required for plugin API checks.")
+HEADER = WRAPPER + "\\n" + "\\n".join(
+    (SDK_CPP / name).read_text(encoding="utf-8-sig") for name in SDK_HEADER_NAMES
+)'''
+if old_header_block in plugin_test:
+    plugin_test = plugin_test.replace(old_header_block, new_header_block, 1)
+elif "SDK_HEADER_NAMES" not in plugin_test:
+    raise SystemExit("Could not locate the original plugin API test header-loading statement.")
+plugin_test = plugin_test.replace(
+    '"IAIMPFileInfo** FileInfo" in HEADER',
+    're.search(r"IAIMPFileInfo\\s*\\*\\*\\s*FileInfo", HEADER) is not None',
+)
+plugin_test = plugin_test.replace(
+    '"IAIMPPlaylistItem** Item" in HEADER',
+    're.search(r"IAIMPPlaylistItem\\s*\\*\\*\\s*Item", HEADER) is not None',
+)
+plugin_test = plugin_test.replace(
+    '"IID_IAIMPExternalSettingsDialog" in HEADER\n        and "0x41494D50,0x4578,0x7472" in HEADER',
+    '"IID_IAIMPExternalSettingsDialog" in HEADER\n        and re.search(r"0x41494D50\\s*,\\s*0x4578\\s*,\\s*0x7472", HEADER) is not None',
+)
+PLUGIN_TEST.write_text(plugin_test, encoding="utf-8", newline="\\n")
 source = replace_once(
     source,
     "INT32 WINAPI GetCategory() override { return AIMP_ALBUMART_PROVIDER_CATEGORY_INTERNET; }",
