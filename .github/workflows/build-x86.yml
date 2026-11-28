@@ -190,6 +190,7 @@ jobs:
           Write-Host "Published prerelease asset: https://github.com/$env:GITHUB_REPOSITORY/releases/tag/$tag"
 
       - name: Publish x86 install package
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: AIMP-UPnP-Receiver-v0.1.8.1-x86
