@@ -1,8 +1,17 @@
 from pathlib import Path
+import os
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = (ROOT / "src" / "AIMPPlugin.cpp").read_text(encoding="utf-8")
-HEADER = (ROOT / "src" / "AimpSdkMinimal.h").read_text(encoding="utf-8")
+WRAPPER = (ROOT / "src" / "AimpSdkMinimal.h").read_text(encoding="utf-8")
+SDK_CPP = Path(os.environ.get("AIMP_SDK_CPP_DIR", ""))
+if not SDK_CPP.is_dir():
+    raise SystemExit("AIMP_SDK_CPP_DIR must point to the verified AIMP SDK Sources/Cpp directory.")
+SDK_HEADERS = ("apiObjects.h", "apiFileManager.h", "apiAlbumArt.h", "apiPlayer.h", "apiPlugin.h")
+missing = [name for name in SDK_HEADERS if not (SDK_CPP / name).is_file()]
+if missing:
+    raise SystemExit(f"Official AIMP SDK headers are missing: {missing}")
+HEADER = WRAPPER + "\\n" + "\\n".join((SDK_CPP / name).read_text(encoding="utf-8-sig") for name in SDK_HEADERS)
 
 checks = {
     "DIDL-Lite fields": all(x in SOURCE for x in ('"dc:title"', '"upnp:artist"', '"dc:creator"', '"upnp:album"', '"upnp:genre"', '"dc:date"', '"upnp:originalTrackNumber"', '"upnp:albumArtURI"')),
