@@ -1,9 +1,9 @@
-name: Build AIMP UPnP Receiver v0.1.8.2 (x86)
+name: Build AIMP UPnP Receiver v0.1.8.2 (x86, SDK RC 1)
 
 on:
   workflow_dispatch:
   push:
-    branches: [ x86, feature/v0.1.8-metadata-x86, compat/aimp-beta8-x86 ]
+    branches: [ x86, feature/v0.1.8-metadata-x86, compat/aimp-beta8-x86, compat/aimp-v6-rc1-x86 ]
     paths:
       - 'source_bundle/v0.1.2/**'
       - 'source_bundle/v0.1.3-patch/**'
@@ -21,6 +21,7 @@ on:
       - 'tests_check_plugin_api.py'
       - 'tests_check_scpd.py'
       - 'tests_check_metadata.py'
+      - 'tests_check_rc1_compatibility.py'
 
 jobs:
   build:
@@ -33,27 +34,27 @@ jobs:
         with:
           python-version: '3.x'
 
-      - name: Download and verify official AIMP SDK v6.00 Beta 8
+      - name: Download and verify official AIMP SDK v6.00 RC 1
         shell: pwsh
         run: |
-          $sdkZip = Join-Path $env:RUNNER_TEMP 'aimp-sdk-v6.00-beta8.zip'
-          $sdkRoot = Join-Path $env:RUNNER_TEMP 'aimp-sdk-v6.00-beta8'
-          $sdkUrl = 'https://github.com/Exle/aimp-sdk/releases/download/beta-v6.00-Beta-8-b28986dc90fd/aimp-sdk.zip'
+          $sdkZip = Join-Path $env:RUNNER_TEMP 'aimp-sdk-v6.00-rc1.zip'
+          $sdkRoot = Join-Path $env:RUNNER_TEMP 'aimp-sdk-v6.00-rc1'
+          $sdkUrl = 'https://aimp.ru/?do=download.file&id=35'
           Invoke-WebRequest -Uri $sdkUrl -OutFile $sdkZip
           $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $sdkZip).Hash.ToLowerInvariant()
-          $expected = 'b28986dc90fd4bfb368aaf3634693988bff7c95b7f26bd4902e611b69fb143df'
-          if ($actual -ne $expected) { throw "AIMP SDK Beta 8 SHA256 mismatch: $actual" }
+          $expected = '90d7cb382f020767746d3b04806265ca9658d65003b70072e6b883e06cab303c'
+          if ($actual -ne $expected) { throw "AIMP SDK RC 1 SHA256 mismatch: $actual" }
           Expand-Archive -LiteralPath $sdkZip -DestinationPath $sdkRoot -Force
           $playerHeader = Get-ChildItem -LiteralPath $sdkRoot -Filter 'apiPlayer.h' -Recurse |
             Where-Object { $_.FullName -match '\\Sources\\Cpp\\apiPlayer\.h$' } |
             Select-Object -First 1
           if (-not $playerHeader) { throw 'Official SDK Sources\Cpp\apiPlayer.h was not found' }
           $sdkCppDir = $playerHeader.Directory.FullName
-          foreach ($header in @('apiPlugin.h','apiObjects.h','apiCore.h','apiPlayer.h','apiPlaylists.h','apiFileManager.h')) {
+          foreach ($header in @('apiPlugin.h','apiObjects.h','apiCore.h','apiPlayer.h','apiPlaylists.h','apiFileManager.h','apiAlbumArt.h')) {
             if (-not (Test-Path -LiteralPath (Join-Path $sdkCppDir $header))) { throw "SDK header missing: $header" }
           }
           "AIMP_SDK_CPP_DIR=$sdkCppDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          Write-Host "Using official AIMP SDK v6.00 Beta 8 from $sdkCppDir"
+          Write-Host "Using official AIMP SDK v6.00 RC 1 from $sdkCppDir"
       - name: Rebuild and verify v0.1.2 source archive
         shell: pwsh
         run: |
@@ -106,8 +107,11 @@ jobs:
       - name: Switch to official Beta 8 SDK and suppress UPnP local auto-advance
         run: python ci_tools/upgrade_v0182_beta8_sdk.py
 
-      - name: Validate official Beta 8 SDK and UPnP playback isolation
+      - name: Validate inherited Beta 8 ABI baseline and UPnP playback isolation on RC 1
         run: python tests_check_beta8_compatibility.py
+
+      - name: Validate AIMP SDK v6.00 RC 1 playlist API and pinned ABI headers
+        run: python tests_check_rc1_compatibility.py
 
       - name: Validate v0.1.8 metadata provider conditions
         run: python tests_check_metadata.py
@@ -118,7 +122,7 @@ jobs:
       - name: Validate UPnP service descriptions
         run: python tests_check_scpd.py
 
-      - name: Configure Win32 with official AIMP SDK Beta 8
+      - name: Configure Win32 with official AIMP SDK RC 1
         shell: pwsh
         run: cmake -S . -B build -A Win32 -DAIMP_SDK_CPP_DIR="$env:AIMP_SDK_CPP_DIR"
 
@@ -163,13 +167,13 @@ jobs:
           Copy-Item 'VALIDATION_REPORT_TR.txt' 'package\AIMP-UPnP-Receiver\'
           Copy-Item 'tools\Add-AIMP-UPnP-FirewallRules.ps1' 'package\AIMP-UPnP-Receiver\'
           Copy-Item 'THIRD_PARTY_NOTICES.md' 'package\AIMP-UPnP-Receiver\'
-          Compress-Archive -Path 'package\AIMP-UPnP-Receiver' -DestinationPath 'AIMP-UPnP-Receiver-v0.1.8.2-x86-install.zip' -Force
+          Compress-Archive -Path 'package\AIMP-UPnP-Receiver' -DestinationPath 'AIMP-UPnP-Receiver-v0.1.8.2-rc1-sdk-x86-install.zip' -Force
 
       - name: Publish x86 install package
         uses: actions/upload-artifact@v4
         with:
-          name: AIMP-UPnP-Receiver-v0.1.8.2-x86-install
-          path: AIMP-UPnP-Receiver-v0.1.8.2-x86-install.zip
+          name: AIMP-UPnP-Receiver-v0.1.8.2-rc1-sdk-x86-install
+          path: AIMP-UPnP-Receiver-v0.1.8.2-rc1-sdk-x86-install.zip
           if-no-files-found: error
           retention-days: 1
 
