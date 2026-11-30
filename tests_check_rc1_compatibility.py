@@ -34,7 +34,7 @@ EXPECTED_BLOB_SHAS = {
 }
 
 def git_blob_sha(data: bytes) -> str:
-    header = f"blob {len(data)}\\0".encode("ascii")
+    header = f"blob {len(data)}\0".encode("ascii")
     return hashlib.sha1(header + data).hexdigest()
 
 failed = False
@@ -53,15 +53,15 @@ checks = {
     "RC 1 adds the playlist queue 3 GUID":
         "IID_IAIMPPlaylistQueue3" in playlist,
     "RC 1 declares IAIMPPlaylistQueue3":
-        re.search(r"class\\s+IAIMPPlaylistQueue3\\s*:", playlist) is not None,
+        re.search(r"class\s+IAIMPPlaylistQueue3\s*:", playlist) is not None,
     "RC 1 queue 3 Clear signature":
-        re.search(r"virtual\\s+HRESULT\\s+WINAPI\\s+Clear\\s*\\(\\)\\s*=\\s*0\\s*;", playlist) is not None,
+        re.search(r"virtual\s+HRESULT\s+WINAPI\s+Clear\s*\(\)\s*=\s*0\s*;", playlist) is not None,
     "RC 1 queue 3 Load signature":
-        re.search(r"virtual\\s+HRESULT\\s+WINAPI\\s+Load\\s*\\(\\s*IAIMPConfig\\s*\\*\\s*Source\\s*,\\s*IAIMPString\\s*\\*\\s*SourceSection\\s*\\)\\s*=\\s*0\\s*;", playlist) is not None,
+        re.search(r"virtual\s+HRESULT\s+WINAPI\s+Load\s*\(\s*IAIMPConfig\s*\*\s*Source\s*,\s*IAIMPString\s*\*\s*SourceSection\s*\)\s*=\s*0\s*;", playlist) is not None,
     "RC 1 queue 3 Save signature":
-        re.search(r"virtual\\s+HRESULT\\s+WINAPI\\s+Save\\s*\\(\\s*IAIMPConfig\\s*\\*\\s*Target\\s*,\\s*IAIMPString\\s*\\*\\s*TargetSection\\s*\\)\\s*=\\s*0\\s*;", playlist) is not None,
+        re.search(r"virtual\s+HRESULT\s+WINAPI\s+Save\s*\(\s*IAIMPConfig\s*\*\s*Target\s*,\s*IAIMPString\s*\*\s*TargetSection\s*\)\s*=\s*0\s*;", playlist) is not None,
     "existing playlist queue 2 remains declared":
-        re.search(r"class\\s+IAIMPPlaylistQueue2\\s*:\\s*public\\s+IAIMPPlaylistQueue", playlist) is not None,
+        re.search(r"class\s+IAIMPPlaylistQueue2\s*:\s*public\s+IAIMPPlaylistQueue", playlist) is not None,
     "existing playlist queue 2 ListenerAdd remains":
         "virtual HRESULT WINAPI ListenerAdd(IAIMPPlaylistQueueListener* AListener) = 0;" in playlist,
     "existing playlist queue 2 ListenerRemove remains":
@@ -71,7 +71,7 @@ checks = {
     "existing player StopAfterTrack ABI remains":
         "virtual HRESULT WINAPI StopAfterTrack() = 0;" in player,
     "existing player Play4 ABI remains":
-        re.search(r"virtual\\s+HRESULT\\s+WINAPI\\s+Play4\\s*\\(", player) is not None,
+        re.search(r"virtual\s+HRESULT\s+WINAPI\s+Play4\s*\(", player) is not None,
     "existing IAIMPPropertyList SetValueAsInt32 ABI remains":
         "SetValueAsInt32(INT32 PropertyID, INT32 Value)" in objects,
     "existing AlbumArt category ABI remains DWORD":
