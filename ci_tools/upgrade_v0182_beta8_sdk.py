@@ -13,10 +13,10 @@ def replace_once(text: str, old: str, new: str, label: str) -> str:
     return text.replace(old, new, 1)
 
 
-# The build downloads and SHA-256 verifies the official Beta 8 SDK ZIP.
+# The build downloads and SHA-256 verifies the official RC 1 SDK ZIP.
 SDK_WRAPPER.write_text(
     """#pragma once
-// Official AIMP SDK v6.00 Beta 8 (17.11.2026), build 3100.
+// Official AIMP SDK v6.00 RC 1 (30.11.2026), build 3100.
 // CI supplies the exact Sources/Cpp directory from the verified SDK archive.
 #include "apiPlugin.h"
 #include "apiPlayer.h"
@@ -34,11 +34,11 @@ if "AIMP_SDK_CPP_DIR" not in cmake:
     new_include = (
         "if(NOT DEFINED AIMP_SDK_CPP_DIR OR NOT EXISTS \"" + sdk_var +
         "/apiPlayer.h\" OR NOT EXISTS \"" + sdk_var + "/apiPlugin.h\")\n"
-        '  message(FATAL_ERROR "The verified AIMP SDK v6.00 Beta 8 Sources/Cpp directory is required.")\n'
+        '  message(FATAL_ERROR "The verified AIMP SDK v6.00 RC 1 Sources/Cpp directory is required.")\n'
         "endif()\n"
         'target_include_directories(AIMP-UPnP-Receiver PRIVATE src "' + sdk_var + '")'
     )
-    cmake = replace_once(cmake, old_include, new_include, "CMake Beta 8 SDK include path")
+    cmake = replace_once(cmake, old_include, new_include, "CMake RC 1 SDK include path")
 if "_UNICODE" not in cmake:
     cmake = replace_once(
         cmake,
@@ -93,7 +93,7 @@ source = replace_once(
     source,
     "INT32 WINAPI GetCategory() override { return AIMP_ALBUMART_PROVIDER_CATEGORY_INTERNET; }",
     "DWORD WINAPI GetCategory() override { return AIMP_ALBUMART_PROVIDER_CATEGORY_INTERNET; }",
-    "Beta 8 IAIMPExtensionAlbumArtProvider::GetCategory ABI",
+    "RC 1 IAIMPExtensionAlbumArtProvider::GetCategory ABI",
 )
 
 enum_old = "enum class PlayerOp { Play, Resume, Pause, Stop, Next, Previous, Seek, Volume, Mute, Snapshot };"
@@ -157,7 +157,7 @@ helper = """    HRESULT SetUpnpAutoAdvanceSuppressed(bool suppress) {
 
 """
 if "HRESULT SetUpnpAutoAdvanceSuppressed(bool suppress)" not in source:
-    source = replace_once(source, helper_anchor, helper + helper_anchor, "Beta 8 property helper")
+    source = replace_once(source, helper_anchor, helper + helper_anchor, "RC 1 property helper")
 
 play_anchor = """        case PlayerOp::Play: {
             IAIMPString* s = nullptr;
@@ -235,7 +235,7 @@ required = (
 )
 for marker in required:
     if marker not in source:
-        raise SystemExit(f"Beta 8 UPnP isolation validation failed: missing {marker!r}")
+        raise SystemExit(f"RC 1 UPnP isolation validation failed: missing {marker!r}")
 play_index = source.find("case PlayerOp::Play:")
 suppress_index = source.find("SetUpnpAutoAdvanceSuppressed(true)", play_index)
 play4_index = source.find("m_player->Play4", play_index)
@@ -244,14 +244,15 @@ if not (0 <= play_index < suppress_index < play4_index):
 
 SOURCE.write_text(source, encoding="utf-8", newline="\n")
 
-release_note = """## 0.1.8.2 — AIMP SDK v6.00 Beta 8 ve UPnP playlist izolasyonu
+release_note = """## 0.1.8.2 — AIMP SDK v6.00 RC 1 ve UPnP playlist izolasyonu
 
-- x86 DLL, 17.11.2026 tarihli resmî AIMP SDK v6.00 Beta 8 (build 3100) C++ başlıklarıyla derlenir; el yazımı Beta 7 ABI kopyası kaldırılmıştır.
-- UPnP akışı başlatılmadan önce IAIMPServicePlayer'ın IAIMPPropertyList özelliği üzerinden AIMP_PLAYER_PROPID_AUTO_JUMP_TO_NEXT_TRACK geçici olarak 0 yapılır.
-- AIMP'in yerel playlist'indeki sıradaki parçaya otomatik geçiş engellenir; Podcast Addict'in GENA STOPPED bildiriminden sonra sonraki SetAVTransportURI / Play komutunu göndermesi beklenir.
-- Kullanıcının mevcut otomatik-sonraki-parça değeri önce okunur; Podcast Addict üzerinden Stop komutu verildiğinde, oynatma başlatılamadığında veya UPnP ağı/eklenti durdurulduğunda aynı değer geri yüklenir.
-- AIMP'in yerel playlist içeriği değiştirilmez, silinmez veya yeniden sıralanmaz.
-- CI derlemesi telefon uygulamasının gerçek GENA davranışını kanıtlamaz; AIMP Beta 8 + Podcast Addict cihaz testi gereklidir.
+- x86 DLL, 30.11.2026 tarihli resmî AIMP SDK v6.00 RC 1 (build 3100) C++ başlıklarıyla derlenir.
+- RC 1, Beta 8'e göre playlist API'sine yeni IAIMPPlaylistQueue3 arayüzünü ve Clear / Load / Save metotlarını ekler. Mevcut IAIMPPlaylistQueue ve IAIMPPlaylistQueue2 arayüzleri korunmuştur.
+- Eklentinin kullandığı player, property-list, FileInfo, AlbumArt ve plugin COM arayüzlerinin mevcut imzaları Beta 8 ile aynıdır; bu yüzden çalışma zamanı C++ kodunda değişiklik gerekmez.
+- UPnP oynatımında AIMP_PLAYER_PROPID_AUTO_JUMP_TO_NEXT_TRACK geçici olarak kapatılır ve önceki kullanıcı değeri Stop, Play hatası veya servis/eklenti kapanışında geri yüklenir.
+- AIMP'in yerel playlist'i değiştirilmez; UPnP renderer, medya aktarımı, metadata, album art ve Podcast Addict kontrol akışı korunur.
+- CI, resmî RC 1 ZIP SHA-256 değerini, kullanılan C++ header blob imzalarını, RC 1 playlist API eklemesini, x86 DLL mimarisini ve AIMPPluginGetHeader dışa aktarımını doğrular.
+- Telefon uygulamasının gerçek GENA/playlist davranışı CI tarafından kanıtlanamaz; AIMP v6.00 RC 1 + Podcast Addict ile gerçek cihaz testi gereklidir.
 """
 for path in DOCS:
     if not path.exists():
@@ -259,8 +260,10 @@ for path in DOCS:
     text = path.read_text(encoding="utf-8")
     text = text.replace("**Sürüm:** 0.1.8 Preview", "**Sürüm:** 0.1.8.2 Preview")
     text = text.replace("AIMP UPnP Receiver 0.1.8 Preview", "AIMP UPnP Receiver 0.1.8.2 Preview")
+    text = text.replace("SDK: AIMP v6.00 Beta 7 (build 3090)", "SDK: AIMP v6.00 RC 1 (build 3100)")
+    text = text.replace("AIMP SDK v6.00 Beta 8", "AIMP SDK v6.00 RC 1")
     if release_note.strip() not in text:
         text = text.rstrip() + "\n\n" + release_note.strip() + "\n"
     path.write_text(text, encoding="utf-8", newline="\n")
 
-print("Configured official AIMP SDK v6.00 Beta 8 headers and session-scoped UPnP auto-advance suppression.")
+print("Configured official AIMP SDK v6.00 RC 1 headers and session-scoped UPnP auto-advance suppression.")
