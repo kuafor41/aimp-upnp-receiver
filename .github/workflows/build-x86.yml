@@ -104,7 +104,7 @@ jobs:
       - name: Update v0.1.8 metadata documentation
         run: python ci_tools/update_v018_docs.py
 
-      - name: Switch to official Beta 8 SDK and suppress UPnP local auto-advance
+      - name: Apply existing UPnP compatibility patch and compile against RC 1 SDK
         run: python ci_tools/upgrade_v0182_beta8_sdk.py
 
       - name: Validate inherited Beta 8 ABI baseline and UPnP playback isolation on RC 1
